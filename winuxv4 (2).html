@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WebOS Pro</title>
+<style>
+  :root {
+    --bg-color: #2c3e50;
+    --taskbar-color: rgba(0, 0, 0, 0.7);
+    --win-bg: #ffffff;
+    --text-color: #333;
+  }
+  .dark-mode {
+    --win-bg: #222;
+    --text-color: #eee;
+  }
+  body,
+  html {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--bg-color);
+    background-size: cover;
+  }
+
+  /* Login Screen */
+  #login-screen {
+    position: fixed;
+    inset: 0;
+    background: #1a1a1a;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+
+  /* Desktop */
+  #desktop {
+    display: none;
+    height: 100vh;
+    position: relative;
+  }
+
+  /* Windows */
+  .window {
+    position: absolute;
+    width: 400px;
+    height: 300px;
+    background: var(--win-bg);
+    color: var(--text-color);
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    display: none;
+    flex-direction: column;
+    resize: both;
+    overflow: auto;
+    transition: all 0.3s ease;
+    z-index: 10;
+  }
+  .window.minimized {
+    display: none !important;
+  }
+  .window.fullscreen {
+    width: 100vw !important;
+    height: 100vh !important;
+    top: 0 !important;
+    left: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    resize: none !important;
+    z-index: 99999 !important;
+  }
+
+  .win-header {
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: move;
+    user-select: none;
+  }
+
+  .win-title {
+    flex-grow: 1;
+    font-weight: 600;
+  }
+
+  .win-buttons {
+    display: flex;
+    gap: 6px;
+  }
+  .win-buttons button {
+    background: transparent;
+    border: none;
+    font-weight: bold;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--text-color);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .win-buttons button:hover {
+    background: rgba(0,0,0,0.15);
+  }
+
+  .win-content {
+    flex: 1;
+    padding: 10px;
+    position: relative;
+  }
+
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+
+  /* Taskbar */
+  #taskbar {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    height: 50px;
+    background: var(--taskbar-color);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 10px;
+    color: white;
+    user-select: none;
+  }
+
+  .app-icon, .minimized-icon {
+    width: 35px;
+    height: 35px;
+    background: #eee;
+    border-radius: 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    user-select: none;
+  }
+  .minimized-icon {
+    background: #444;
+    color: white;
+  }
+
+  #time-display {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: monospace;
+  }
+
+  canvas {
+    border: 1px solid #ccc;
+    width: 100%;
+    height: 200px;
+    background: white;
+  }
+
+  /* Typing app styles */
+  #win-typing textarea {
+    width: 100%;
+    height: 150px;
+    font-size: 16px;
+    font-family: monospace;
+    resize: vertical;
+  }
+  #win-typing #stats {
+    margin-top: 10px;
+    font-weight: bold;
+  }
+  #win-typing #stats span {
+    margin-right: 15px;
+  }
+
+  /* Files app */
+  #win-files {
+    display: none;
+    flex-direction: column;
+  }
+  #win-files #file-list {
+    flex: 1;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    padding: 5px;
+    background: var(--win-bg);
+  }
+  #win-files #file-list li {
+    list-style: none;
+    background: #eee;
+    margin-bottom: 5px;
+    padding: 5px 10px;
+    cursor: pointer;
+    border-radius: 4px;
+    user-select: none;
+  }
+  #win-files #file-list li:hover {
+    background: #ddd;
+  }
+  #win-files #upload-label {
+    margin-top: 10px;
+    display: block;
+  }
+  #win-files input[type=file] {
+    margin-top: 5px;
+  }
+</style>
+</head>
+<body class="light-mode">
+  <div id="login-screen">
+    <h2>WebOS Login</h2>
+    <input type="text" id="user" placeholder="Username" /><br />
+    <input type="password" id="pass" placeholder="Password" /><br />
+    <button onclick="auth('login')">Login</button>
+    <button onclick="auth('reg')">Register</button>
+  </div>
+
+  <div id="desktop">
+    <!-- Window Templates -->
+    <div id="win-notes" class="window" data-app="notes">
+      <div class="win-header">
+        <span class="win-title">Notes & Draw</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-notes')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-notes')">⛶</button>
+          <button title="Close" onclick="closeWin('win-notes')">×</button>
+        </div>
+      </div>
+      <div class="win-content">
+        <textarea id="note-text" style="width: 100%; height: 80px;"></textarea>
+        <canvas id="note-canvas"></canvas>
+        <button onclick="clearCanvas()">Clear Draw</button>
+      </div>
+    </div>
+
+    <div id="win-search" class="window" data-app="search">
+      <div class="win-header">
+        <span class="win-title">Search</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-search')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-search')">⛶</button>
+          <button title="Close" onclick="closeWin('win-search')">×</button>
+        </div>
+      </div>
+      <iframe src="https://stuff.com"></iframe>
+    </div>
+
+    <div id="win-weather" class="window" data-app="weather">
+      <div class="win-header">
+        <span class="win-title">Weather</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-weather')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-weather')">⛶</button>
+          <button title="Close" onclick="closeWin('win-weather')">×</button>
+        </div>
+      </div>
+      <iframe src="https://www.accuweather.com/"></iframe>
+    </div>
+
+    <div id="win-calc" class="window" data-app="calc" style="width:420px;height:420px;">
+      <div class="win-header">
+        <span class="win-title">Scientific Calculator</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-calc')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-calc')">&#x26F6;</button>
+          <button title="Close" onclick="closeWin('win-calc')">x</button>
+        </div>
+      </div>
+      <div class="win-content" style="padding:8px;">
+        <input type="text" id="calc-display" readonly style="width:100%;margin-bottom:6px;font-size:18px;text-align:right;padding:6px;box-sizing:border-box;font-family:monospace;" />
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:12px;">
+          <button onclick="calcSci('sin(')">sin</button>
+          <button onclick="calcSci('cos(')">cos</button>
+          <button onclick="calcSci('tan(')">tan</button>
+          <button onclick="calcSci('Math.log(')">ln</button>
+          <button onclick="calcSci('Math.log10(')">log</button>
+          <button onclick="calcSci('Math.sqrt(')">sqrt</button>
+          <button onclick="calcSci('Math.PI')">pi</button>
+          <button onclick="calcSci('Math.E')">e</button>
+          <button onclick="calcSci('**2')">x^2</button>
+          <button onclick="calcSci('**')">x^n</button>
+          <button onclick="calcSci('(')">(</button>
+          <button onclick="calcSci(')')">)</button>
+          <button onclick="calcSci('%')">%</button>
+          <button onclick="calcSciClear()" style="background:#c0392b;color:#fff;">C</button>
+          <button onclick="calcSciBack()">back</button>
+          <button onclick="calcSci('7')">7</button>
+          <button onclick="calcSci('8')">8</button>
+          <button onclick="calcSci('9')">9</button>
+          <button onclick="calcSci('/')" style="background:#e67e22;color:#fff;">div</button>
+          <button onclick="calcSci('Math.abs(')">abs</button>
+          <button onclick="calcSci('4')">4</button>
+          <button onclick="calcSci('5')">5</button>
+          <button onclick="calcSci('6')">6</button>
+          <button onclick="calcSci('*')" style="background:#e67e22;color:#fff;">x</button>
+          <button onclick="calcSci('Math.floor(')">floor</button>
+          <button onclick="calcSci('1')">1</button>
+          <button onclick="calcSci('2')">2</button>
+          <button onclick="calcSci('3')">3</button>
+          <button onclick="calcSci('-')" style="background:#e67e22;color:#fff;">-</button>
+          <button onclick="calcSci('Math.ceil(')">ceil</button>
+          <button onclick="calcSci('0')">0</button>
+          <button onclick="calcSci('.')">.</button>
+          <button onclick="calcSciEval()" style="grid-column:span 2;background:#27ae60;color:#fff;">=</button>
+          <button onclick="calcSci('+')" style="background:#e67e22;color:#fff;">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="win-music" class="window" data-app="music">
+      <div class="win-header">
+        <span class="win-title">Music Player</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-music')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-music')">⛶</button>
+          <button title="Close" onclick="closeWin('win-music')">×</button>
+        </div>
+      </div>
+      <div class="win-content">
+        <input type="file" id="music-upload" accept="audio/*" />
+        <audio
+          id="audio-player"
+          controls
+          style="width: 100%; margin-top: 10px"
+        ></audio>
+      </div>
+    </div>
+
+    <div id="win-terminal" class="window" data-app="terminal">
+      <div class="win-header">
+        <span class="win-title">Terminal</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-terminal')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-terminal')">⛶</button>
+          <button title="Close" onclick="closeWin('win-terminal')">×</button>
+        </div>
+      </div>
+      <div
+        class="win-content"
+        style="background: #000; color: #0f0; font-family: monospace"
+      >
+        <div id="term-out">Type 'help' to see apps</div>
+        <input
+          type="text"
+          id="term-in"
+          style="background: transparent; border: none; color: #0f0; width: 100%; outline: none"
+        />
+      </div>
+    </div>
+
+    <div id="win-settings" class="window" data-app="settings">
+      <div class="win-header">
+        <span class="win-title">Settings</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-settings')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-settings')">⛶</button>
+          <button title="Close" onclick="closeWin('win-settings')">×</button>
+        </div>
+      </div>
+      <div class="win-content" style="overflow-y:auto; font-family:'Segoe UI',sans-serif;">
+
+        <!-- Theme -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Theme</strong><br/>
+          <button onclick="toggleTheme()" style="margin-top:6px;">Toggle Dark / Light Mode</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #ccc;margin:10px 0;"/>
+
+        <!-- Default Backgrounds -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Default Wallpapers</strong>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;">
+            <div class="bg-swatch" data-idx="0" onclick="selectDefaultBG(0)"
+              style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#1a1a2e,#16213e);"></div>
+            <div class="bg-swatch" data-idx="1" onclick="selectDefaultBG(1)"
+              style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#2d6a4f,#74c69d);"></div>
+            <div class="bg-swatch" data-idx="2" onclick="selectDefaultBG(2)"
+              style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#6a0572,#e040fb);"></div>
+            <div class="bg-swatch" data-idx="3" onclick="selectDefaultBG(3)"
+              style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#b5451b,#f4a261);"></div>
+          </div>
+        </div>
+
+        <!-- Custom BG -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Custom Wallpaper</strong><br/>
+          <input type="text" id="bg-url" placeholder="Paste image URL" style="width:100%;margin-top:6px;box-sizing:border-box;"/><br/>
+          <button onclick="changeBG()" style="margin-top:4px;">Apply URL</button>
+          <div style="margin-top:8px;">
+            <input type="file" id="bg-upload" accept="image/*"/>
+            <button onclick="applyBGFile()" style="margin-top:4px;">Apply from File</button>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #ccc;margin:10px 0;"/>
+
+        <!-- Text Size -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Text Size</strong>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <span style="font-size:12px;color:#888;">A</span>
+            <input type="range" id="font-size-slider" min="10" max="24" value="14" step="1"
+              oninput="updateFontSize(this.value)" style="flex:1;"/>
+            <span style="font-size:16px;color:#888;">A</span>
+            <span id="font-size-val" style="font-size:12px;min-width:30px;">14px</span>
+          </div>
+          <div id="font-size-preview" style="margin-top:6px;font-size:14px;color:#888;">Preview text</div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #ccc;margin:10px 0;"/>
+
+        <!-- Cursor -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Cursor</strong>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <label style="font-size:12px;min-width:50px;">Color</label>
+            <input type="color" id="cursor-color" value="#000000" oninput="updateCursor()"/>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <label style="font-size:12px;min-width:50px;">Size</label>
+            <input type="range" id="cursor-size" min="8" max="48" value="16" step="1"
+              oninput="updateCursor()" style="flex:1;"/>
+            <span id="cursor-size-val" style="font-size:12px;min-width:30px;">16px</span>
+          </div>
+        </div>
+
+        <small style="color:#888;">WinuxOS Settings</small>
+      </div>
+    </div>
+
+    <div id="win-browser" class="window" data-app="browser">
+      <div class="win-header">
+        <span class="win-title">Web Browser</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-browser')">−</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-browser')">⛶</button>
+          <button title="Close" onclick="closeWin('win-browser')">×</button>
+        </div>
+      </div>
+      <input
+        type="text"
+        id="browser-url"
+        placeholder="Paste URL here..."
+        style="width: 80%"
+      />
+      <button onclick="browse()">Go</button>
+      <iframe id="browser-frame" src=""></iframe>
+    </div>
+
+    <div id="win-code" class="window" data-app="code">
+      <div class="win-header">
+        <span class="win-title">Code Runner</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-code')">−</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-code')">⛶</button>
+          <button title="Close" onclick="closeWin('win-code')">×</button>
+        </div>
+      </div>
+      <textarea
+        id="code-input"
+        style="width: 100%; height: 150px"
+        placeholder="Write JS or HTML here..."
+      ></textarea>
+      <button onclick="runCode()">Run Code</button>
+      <div
+        id="code-output"
+        style="border: 1px solid #ccc; height: 100px; overflow: auto"
+      ></div>
+    </div>
+
+    <!-- New Typing app -->
+    <div id="win-typing" class="window" data-app="typing">
+      <div class="win-header">
+        <span class="win-title">Typing</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-typing')">−</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-typing')">⛶</button>
+          <button title="Close" onclick="closeWin('win-typing')">×</button>
+        </div>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column;height:100%;">
+        <textarea id="typing-text" placeholder="Start typing here..."></textarea>
+        <div id="stats">
+          <span id="word-count">Words: 0</span>
+          <span id="letter-count">Letters: 0</span>
+        </div>
+        <input type="text" id="typing-filename" placeholder="Filename (for save).txt" style="margin-top:10px" />
+        <button onclick="saveTypingAsFile()">Save As .txt to Files</button>
+      </div>
+    </div>
+
+    <!-- New Files app -->
+    <div id="win-files" class="window" data-app="files">
+      <div class="win-header">
+        <span class="win-title">Files</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-files')">−</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-files')">⛶</button>
+          <button title="Close" onclick="closeWin('win-files')">×</button>
+        </div>
+      </div>
+      <div class="win-content" style="display:flex; flex-direction:column; height: 100%;">
+        <ul id="file-list"></ul>
+        <label id="upload-label" for="file-upload">Upload .txt or .html file:</label>
+        <input type="file" id="file-upload" accept=".txt,.html" />
+      </div>
+    </div>
+
+    <!-- Text Editor window (used to open .txt files) -->
+    <div id="win-texteditor" class="window" data-app="texteditor">
+      <div class="win-header">
+        <span class="win-title">Text Editor</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-texteditor')">−</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-texteditor')">⛶</button>
+          <button title="Close" onclick="closeWin('win-texteditor')">×</button>
+        </div>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column; height: 100%;">
+        <input type="text" id="editor-filename" placeholder="Filename" style="margin-bottom: 5px; font-weight: bold;" />
+        <textarea id="editor-text" style="flex: 1; width: 100%; font-family: monospace;"></textarea>
+        <button style="margin-top: 5px;" onclick="saveEditorFile()">Save Changes</button>
+      </div>
+    </div>
+
+    <!-- System Info window -->
+    <div id="win-sysinfo" class="window" data-app="sysinfo" style="width:360px;height:380px;">
+      <div class="win-header">
+        <span class="win-title">System Info</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-sysinfo')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-sysinfo')">&#x26F6;</button>
+          <button title="Close" onclick="closeWin('win-sysinfo')">x</button>
+        </div>
+      </div>
+      <div class="win-content" style="overflow-y:auto;">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:#f0f0f0;border-radius:6px;padding:10px;">
+            <div style="font-size:12px;color:#666;">Battery</div>
+            <div id="si-battery" style="font-size:22px;font-weight:bold;">--</div>
+          </div>
+          <div style="background:#f0f0f0;border-radius:6px;padding:10px;">
+            <div style="font-size:12px;color:#666;">Network</div>
+            <div id="si-wifi" style="font-size:15px;font-weight:600;">--</div>
+          </div>
+          <div style="background:#f0f0f0;border-radius:6px;padding:10px;">
+            <div style="font-size:12px;color:#666;">Local Time</div>
+            <div id="si-time" style="font-size:20px;font-weight:bold;font-family:monospace;">--</div>
+          </div>
+          <hr style="border:none;border-top:1px solid #ccc;"/>
+          <div>
+            <div style="font-size:12px;color:#666;margin-bottom:4px;">Time by ZIP code</div>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="si-zip" placeholder="e.g. 10001" maxlength="5" style="flex:1;padding:5px;border-radius:4px;border:1px solid #ccc;" />
+              <button onclick="lookupZipTime()">Look up</button>
+            </div>
+            <div id="si-zip-result" style="margin-top:8px;font-size:14px;min-height:20px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HTML Viewer window -->
+    <div id="win-htmlviewer" class="window" data-app="htmlviewer" style="width:500px;height:400px;">
+      <div class="win-header">
+        <span class="win-title">HTML Viewer</span>
+        <div class="win-buttons">
+          <button title="Minimize" onclick="minimizeWin(event, 'win-htmlviewer')">&#8211;</button>
+          <button title="Fullscreen" onclick="toggleFullscreen(event, 'win-htmlviewer')">&#x26F6;</button>
+          <button title="Close" onclick="closeWin('win-htmlviewer')">x</button>
+        </div>
+      </div>
+      <div class="win-content" style="padding:0;display:flex;flex-direction:column;">
+        <div id="htmlviewer-titlebar" style="padding:4px 8px;font-size:12px;color:#666;background:#f5f5f5;border-bottom:1px solid #ddd;" id="htmlviewer-name"></div>
+        <iframe id="htmlviewer-frame" style="flex:1;width:100%;border:none;"></iframe>
+      </div>
+    </div>
+
+    <div id="taskbar">
+      <div class="app-icon" onclick="openWin('win-terminal')">🖥️</div>
+      <div class="app-icon" onclick="openWin('win-notes')">📝</div>
+      <div class="app-icon" onclick="openWin('win-search')">🔍</div>
+      <div class="app-icon" onclick="openWin('win-weather')">☀️</div>
+      <div class="app-icon" onclick="openWin('win-calc')">🧮</div>
+      <div class="app-icon" onclick="openWin('win-music')">🎵</div>
+      <div class="app-icon" onclick="openWin('win-browser')">🌐</div>
+      <div class="app-icon" onclick="openWin('win-code')">💻</div>
+      <div class="app-icon" onclick="openWin('win-settings')">⚙️</div>
+      <div class="app-icon" onclick="openSysInfo()">🔋</div>
+      <div
+        class="app-icon"
+        style="background: gold"
+        onclick="alert('Learning System: Stay tuned for updates')"
+        >💡</div
+      >
+      <div class="app-icon" onclick="openWin('win-typing')">🖊</div>
+      <div class="app-icon" onclick="openWin('win-files')">📁</div>
+      <div id="time-display"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- Window Logic ---
+    function openWin(id) {
+      const win = document.getElementById(id);
+      win.style.display = 'flex';
+      win.classList.remove('minimized');
+      removeMinimizedIcon(id);
+      if (!win.classList.contains('fullscreen')) {
+        win.style.top = '50px';
+        win.style.left = '50px';
+        win.style.width = '400px';
+        win.style.height = '300px';
+      }
+      bringToFront(win);
+    }
+    function closeWin(id) {
+      const win = document.getElementById(id);
+      win.style.display = 'none';
+      removeMinimizedIcon(id);
+    }
+    function bringToFront(win) {
+      const windows = document.querySelectorAll('.window');
+      let maxZ = 10;
+      windows.forEach(w => {
+        const z = parseInt(getComputedStyle(w).zIndex) || 10;
+        if (z > maxZ) maxZ = z;
+      });
+      win.style.zIndex = maxZ + 1;
+    }
+    function minimizeWin(e,id) {
+      e.stopPropagation();
+      const win = document.getElementById(id);
+      win.classList.add('minimized');
+      createMinimizedIcon(id);
+    }
+    function createMinimizedIcon(id) {
+      if(document.getElementById('minimized-' + id)) return;
+      const desktop = document.getElementById('taskbar');
+      const win = document.getElementById(id);
+      const appIcons = {
+        'win-terminal': '🖥️',
+        'win-notes': '📝',
+        'win-search': '🔍',
+        'win-weather': '☀️',
+        'win-calc': '🧮',
+        'win-music': '🎵',
+        'win-browser': '🌐',
+        'win-code': '💻',
+        'win-settings': '⚙️',
+        'win-typing': '🖊',
+        'win-files': '📁',
+        'win-texteditor': '📄',
+        'win-sysinfo': '🔋',
+        'win-htmlviewer': '🌐'
+      };
+      const icon = appIcons[id] || '🗔';
+      const miniIcon = document.createElement('div');
+      miniIcon.className = 'minimized-icon';
+      miniIcon.id = 'minimized-' + id;
+      miniIcon.title = 'Restore ' + win.querySelector('.win-title').textContent;
+      miniIcon.innerText = icon;
+      miniIcon.onclick = () => {
+        openWin(id);
+      };
+      desktop.appendChild(miniIcon);
+    }
+    function removeMinimizedIcon(id) {
+      const miniIcon = document.getElementById('minimized-' + id);
+      if (miniIcon) miniIcon.remove();
+    }
+
+    function toggleFullscreen(e,id) {
+      e.stopPropagation();
+      const win = document.getElementById(id);
+      if (!win.classList.contains('fullscreen')) {
+        win.dataset.prevTop = win.style.top;
+        win.dataset.prevLeft = win.style.left;
+        win.dataset.prevWidth = win.style.width;
+        win.dataset.prevHeight = win.style.height;
+        win.classList.add('fullscreen');
+        win.style.top = '0';
+        win.style.left = '0';
+        win.style.width = '100vw';
+        win.style.height = '100vh';
+      } else {
+        win.classList.remove('fullscreen');
+        win.style.top = win.dataset.prevTop || '50px';
+        win.style.left = win.dataset.prevLeft || '50px';
+        win.style.width = win.dataset.prevWidth || '400px';
+        win.style.height = win.dataset.prevHeight || '300px';
+      }
+      bringToFront(win);
+    }
+
+    // --- Authentication ---
+    function auth(type) {
+      const u = document.getElementById('user').value;
+      const p = document.getElementById('pass').value;
+      if (type === 'reg') {
+        localStorage.setItem('os_user', JSON.stringify({ u, p }));
+        alert('Account created!');
+      } else {
+        const data = JSON.parse(localStorage.getItem('os_user'));
+        if (data && data.u === u && data.p === p) {
+          document.getElementById('login-screen').style.display = 'none';
+          document.getElementById('desktop').style.display = 'block';
+          loadFiles(); // load saved files at startup
+        } else {
+          alert('Invalid login');
+        }
+      }
+    }
+
+    // --- Drawing System ---
+    const canvas = document.getElementById('note-canvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    let drawing = false;
+    if(ctx){
+      canvas.onmousedown = () => (drawing = true);
+      canvas.onmouseup = () => {
+        drawing = false;
+        ctx.beginPath();
+      };
+      canvas.onmousemove = (e) => {
+        if (!drawing) return;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineTo(e.offsetX, e.offsetY);
+        ctx.stroke();
+      };
+    }
+    function clearCanvas() {
+      if(ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // --- Scientific Calculator ---
+    function calcSci(val) {
+      const d = document.getElementById('calc-display');
+      if (!d) return;
+      d.value += val;
+    }
+    function calcSciClear() {
+      const d = document.getElementById('calc-display');
+      if (d) d.value = '';
+    }
+    function calcSciBack() {
+      const d = document.getElementById('calc-display');
+      if (d) d.value = d.value.slice(0, -1);
+    }
+    function calcSciEval() {
+      const d = document.getElementById('calc-display');
+      if (!d) return;
+      try {
+        // Replace trig functions to use radians, support sin/cos/tan
+        let expr = d.value
+          .replace(/\bsin\(/g, 'Math.sin(')
+          .replace(/\bcos\(/g, 'Math.cos(')
+          .replace(/\btan\(/g, 'Math.tan(');
+        let result = eval(expr);
+        // Round to avoid floating point noise
+        if (typeof result === 'number') result = parseFloat(result.toPrecision(10));
+        d.value = result;
+      } catch {
+        d.value = 'Error';
+      }
+    }
+
+    // --- Music System ---
+    const musicUpload = document.getElementById('music-upload');
+    if(musicUpload) {
+      musicUpload.onchange = function (e) {
+        const file = e.target.files[0];
+        const url = URL.createObjectURL(file);
+        document.getElementById('audio-player').src = url;
+      };
+    }
+    // --- Settings ---
+    const defaultBGs = [
+      'linear-gradient(135deg,#1a1a2e,#16213e)',
+      'linear-gradient(135deg,#2d6a4f,#74c69d)',
+      'linear-gradient(135deg,#6a0572,#e040fb)',
+      'linear-gradient(135deg,#b5451b,#f4a261)'
+    ];
+    function selectDefaultBG(idx) {
+      document.querySelectorAll('.bg-swatch').forEach(s => s.style.border = '2px solid transparent');
+      const active = document.querySelector(`.bg-swatch[data-idx="${idx}"]`);
+      if (active) active.style.border = '2px solid #fff';
+      document.body.style.backgroundImage = '';
+      document.body.style.background = defaultBGs[idx];
+    }
+    function toggleTheme() {
+      document.body.classList.toggle('dark-mode');
+    }
+    function changeBG() {
+      const url = document.getElementById('bg-url').value;
+      if(url) {
+        document.querySelectorAll('.bg-swatch').forEach(s => s.style.border = '2px solid transparent');
+        document.body.style.backgroundImage = `url('${url}')`;
+      }
+    }
+    function applyBGFile() {
+      const fileInput = document.getElementById('bg-upload');
+      if (fileInput.files.length === 0) {
+        alert('Please select an image file first.');
+        return;
+      }
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        document.querySelectorAll('.bg-swatch').forEach(s => s.style.border = '2px solid transparent');
+        document.body.style.backgroundImage = `url('${e.target.result}')`;
+      };
+      reader.readAsDataURL(file);
+    }
+    function updateFontSize(val) {
+      document.getElementById('font-size-val').textContent = val + 'px';
+      document.getElementById('font-size-preview').style.fontSize = val + 'px';
+      document.body.style.fontSize = val + 'px';
+    }
+    function updateCursor() {
+      const color = document.getElementById('cursor-color').value;
+      const size  = parseInt(document.getElementById('cursor-size').value);
+      document.getElementById('cursor-size-val').textContent = size + 'px';
+      const h = Math.round(size * 1.375);
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${h}' viewBox='0 0 16 22'><path d='M0 0 L0 20 L5 14 L8 22 L10 21 L7 13 L13 13 Z' fill='${color}'/></svg>`;
+      const encoded = 'data:image/svg+xml;base64,' + btoa(svg);
+      document.body.style.cursor = `url('${encoded}') 0 0, auto`;
+    }
+
+    // --- Browser ---
+    function browse() {
+      const url = document.getElementById('browser-url').value;
+      if (!url) return;
+      let dest = url;
+      if(!dest.startsWith('http://') && !dest.startsWith('https://')){
+        dest = 'http://' + dest;
+      }
+      document.getElementById('browser-frame').src = dest;
+    }
+
+    // --- Code Runner ---
+    function runCode() {
+      const code = document.getElementById('code-input').value;
+      const out = document.getElementById('code-output');
+      try {
+        out.innerHTML = eval(code);
+      } catch (e) {
+        out.innerHTML = `<iframe srcdoc="${code.replace(/"/g, '&quot;')}"></iframe>`;
+      }
+    }
+
+    // --- Terminal ---
+    const termIn = document.getElementById('term-in');
+    if(termIn){
+      termIn.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+          const cmd = this.value.toLowerCase();
+          if (cmd === 'help')
+            alert('Apps: notes, search, weather, calc, music, settings, typing, files');
+          else if (cmd === 'open notes') openWin('win-notes');
+          else if (cmd === 'open typing') openWin('win-typing');
+          else if (cmd === 'open files') openWin('win-files');
+          this.value = '';
+        }
+      });
+    }
+
+    // --- Time Display ---
+    function updateTime() {
+      const timeElem = document.getElementById('time-display');
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString();
+      timeElem.textContent = timeStr;
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // --- System Info Window ---
+    let siTimeInterval = null;
+    async function openSysInfo() {
+      openWin('win-sysinfo');
+      // Local time ticker
+      if (siTimeInterval) clearInterval(siTimeInterval);
+      function tickTime() {
+        const el = document.getElementById('si-time');
+        if (el) el.textContent = new Date().toLocaleTimeString();
+      }
+      tickTime();
+      siTimeInterval = setInterval(tickTime, 1000);
+      // Battery
+      const batEl = document.getElementById('si-battery');
+      if (navigator.getBattery) {
+        try {
+          const bat = await navigator.getBattery();
+          function updateBat() {
+            const pct = Math.round(bat.level * 100);
+            const charging = bat.charging ? ' (Charging)' : '';
+            batEl.textContent = pct + '%' + charging;
+          }
+          updateBat();
+          bat.addEventListener('levelchange', updateBat);
+          bat.addEventListener('chargingchange', updateBat);
+        } catch { batEl.textContent = 'Unavailable'; }
+      } else { batEl.textContent = 'Not supported'; }
+      // Network
+      const wifiEl = document.getElementById('si-wifi');
+      if (navigator.connection) {
+        const c = navigator.connection;
+        wifiEl.textContent = (c.effectiveType || 'Unknown') + (c.downlink ? ' — ' + c.downlink + ' Mbps' : '');
+      } else {
+        wifiEl.textContent = navigator.onLine ? 'Online' : 'Offline';
+      }
+    }
+    async function lookupZipTime() {
+      const zip = document.getElementById('si-zip').value.trim();
+      const resEl = document.getElementById('si-zip-result');
+      if (!zip || zip.length !== 5 || isNaN(zip)) {
+        resEl.textContent = 'Enter a valid 5-digit US ZIP code.';
+        return;
+      }
+      resEl.textContent = 'Looking up...';
+      try {
+        // Use zippopotam to get lat/lon then timeapi.io
+        const geoRes = await fetch(`https://api.zippopotam.us/us/${zip}`);
+        if (!geoRes.ok) { resEl.textContent = 'ZIP not found.'; return; }
+        const geoData = await geoRes.json();
+        const city = geoData.places[0]['place name'];
+        const state = geoData.places[0]['state abbreviation'];
+        const lat = parseFloat(geoData.places[0].latitude);
+        const lon = parseFloat(geoData.places[0].longitude);
+        const tzRes = await fetch(`https://timeapi.io/api/time/current/coordinate?latitude=${lat}&longitude=${lon}`);
+        if (!tzRes.ok) { resEl.textContent = 'Could not fetch time.'; return; }
+        const tzData = await tzRes.json();
+        resEl.textContent = `${city}, ${state}: ${tzData.time} (${tzData.timeZone})`;
+      } catch {
+        resEl.textContent = 'Error fetching time.';
+      }
+    }
+
+    // --- Typing App Logic ---
+    const typingText = document.getElementById('typing-text');
+    const wordCountElem = document.getElementById('word-count');
+    const letterCountElem = document.getElementById('letter-count');
+
+    function updateTypingStats() {
+      if(!typingText) return;
+      const text = typingText.value;
+      // Count words (ignoring multiple spaces)
+      const words = text.trim().split(/\s+/).filter(Boolean).length;
+      const letters = text.replace(/\s/g, '').length;
+      wordCountElem.textContent = `Words: ${words}`;
+      letterCountElem.textContent = `Letters: ${letters}`;
+
+      // Change color dynamically by word count (few words - blue, many words - green, very many - orange, else red)
+      let color = 'red';
+      if(words < 5) color = 'blue';
+      else if(words < 25) color = 'green';
+      else if(words < 50) color = 'orange';
+      else color = 'purple';
+      wordCountElem.style.color = color;
+      letterCountElem.style.color = color;
+    }
+    if(typingText){
+      typingText.addEventListener('input', updateTypingStats);
+      updateTypingStats();
+    }
+
+    // Save typing content as file to Files
+    function saveTypingAsFile() {
+      const filename = document.getElementById('typing-filename').value.trim();
+      if(!filename){
+        alert('Please enter a filename for saving');
+        return;
+      }
+      if(!filename.toLowerCase().endsWith('.txt')){
+        alert('Filename must end with .txt extension');
+        return;
+      }
+      const content = typingText.value;
+      saveFile(filename, content);
+      alert(`Saved as ${filename} in Files`);
+      // Optionally clear filename input
+      document.getElementById('typing-filename').value = '';
+    }
+
+    // --- Files App Logic ---
+    const fileListElem = document.getElementById('file-list');
+    let filesStorageKey = 'webos_files';
+
+    // Load files from localStorage
+    function loadFiles() {
+      const filesStr = localStorage.getItem(filesStorageKey);
+      let files = [];
+      if(filesStr){
+        try {
+          files = JSON.parse(filesStr);
+          if(!Array.isArray(files)) files = [];
+        } catch {
+          files = [];
+        }
+      }
+      fileListElem.innerHTML = '';
+      files.forEach(f=>{
+        const li = document.createElement('li');
+        const isHtml = f.name.toLowerCase().endsWith('.html');
+        li.textContent = (isHtml ? '🌐 ' : '📄 ') + f.name;
+        li.title = 'Click to open';
+        li.style.userSelect = 'none';
+        li.onclick = () => {
+          if(isHtml) openHtmlViewer(f.name, f.content);
+          else openTextEditor(f.name, f.content);
+        };
+        fileListElem.appendChild(li);
+      });
+    }
+    // Save a file in localStorage (update if exists)
+    function saveFile(name, content) {
+      const filesStr = localStorage.getItem(filesStorageKey);
+      let files = [];
+      if(filesStr){
+        try {
+          files = JSON.parse(filesStr);
+          if(!Array.isArray(files)) files = [];
+        } catch {
+          files = [];
+        }
+      }
+      // Update or add
+      const idx = files.findIndex(f => f.name === name);
+      if(idx > -1) {
+        files[idx].content = content;
+      } else {
+        files.push({name, content});
+      }
+      localStorage.setItem(filesStorageKey, JSON.stringify(files));
+      loadFiles();
+    }
+
+    // Upload file input
+    const fileUploadInput = document.getElementById('file-upload');
+    if(fileUploadInput){
+      fileUploadInput.onchange = e => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const name = file.name.toLowerCase();
+        if(!name.endsWith('.txt') && !name.endsWith('.html')){
+          alert('Only .txt and .html files allowed');
+          fileUploadInput.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(evt){
+          const content = evt.target.result;
+          saveFile(file.name, content);
+          alert(`Uploaded and saved ${file.name}`);
+          if(name.endsWith('.html')) openHtmlViewer(file.name, content);
+          else openTextEditor(file.name, content);
+          fileUploadInput.value = '';
+        };
+        reader.readAsText(file);
+      };
+    }
+
+    // Open the Text Editor window with file
+    function openTextEditor(filename, content){
+      const editorWin = document.getElementById('win-texteditor');
+      const editorText = document.getElementById('editor-text');
+      const editorFilename = document.getElementById('editor-filename');
+      editorFilename.value = filename;
+      editorText.value = content;
+      openWin('win-texteditor');
+    }
+
+    // Save from Text Editor changes back to Files storage
+    function saveEditorFile(){
+      const filename = document.getElementById('editor-filename').value.trim();
+      if(!filename){
+        alert('Filename cannot be empty');
+        return;
+      }
+      const nameLower = filename.toLowerCase();
+      if(!nameLower.endsWith('.txt') && !nameLower.endsWith('.html')){
+        alert('Filename must end with .txt or .html');
+        return;
+      }
+      const content = document.getElementById('editor-text').value;
+      saveFile(filename, content);
+      alert(`File saved as ${filename}`);
+    }
+
+    // Open HTML file in the HTML Viewer
+    function openHtmlViewer(filename, content) {
+      const frame = document.getElementById('htmlviewer-frame');
+      const titlebar = document.getElementById('htmlviewer-titlebar');
+      if(titlebar) titlebar.textContent = filename;
+      const blob = new Blob([content], {type: 'text/html'});
+      frame.src = URL.createObjectURL(blob);
+      openWin('win-htmlviewer');
+    }
+
+    // --- Draggable Windows ---
+    document.querySelectorAll('.window').forEach(win => {
+      const header = win.querySelector('.win-header');
+      if(!header) return;
+      let dragging = false, ox = 0, oy = 0;
+      header.addEventListener('mousedown', e => {
+        if(e.target.tagName === 'BUTTON') return;
+        if(win.classList.contains('fullscreen')) return;
+        dragging = true;
+        ox = e.clientX - win.offsetLeft;
+        oy = e.clientY - win.offsetTop;
+        bringToFront(win);
+        e.preventDefault();
+      });
+      document.addEventListener('mousemove', e => {
+        if(!dragging) return;
+        win.style.left = (e.clientX - ox) + 'px';
+        win.style.top  = (e.clientY - oy) + 'px';
+      });
+      document.addEventListener('mouseup', () => { dragging = false; });
+    });
+
+  </script>
+</body>
+</html>
