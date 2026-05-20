@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WebOS Pro</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+  :root {
+    --bg-color: #2c3e50;
+    --taskbar-color: rgba(15,15,20,0.82);
+    --win-bg: rgba(255,255,255,0.97);
+    --win-header-bg: rgba(240,240,245,0.98);
+    --text-color: #1a1a1a;
+    --text-muted: #666;
+    --border: rgba(0,0,0,0.1);
+    --accent: #0071e3;
+    --input-bg: #f5f5f7;
+    --btn-bg: #e8e8ed;
+    --btn-hover: #d8d8e0;
+    --radius: 12px;
+    --shadow: 0 20px 60px rgba(0,0,0,0.3), 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .dark-mode {
+    --win-bg: rgba(30,30,35,0.97);
+    --win-header-bg: rgba(40,40,48,0.98);
+    --text-color: #f0f0f0;
+    --text-muted: #999;
+    --border: rgba(255,255,255,0.1);
+    --input-bg: rgba(255,255,255,0.07);
+    --btn-bg: rgba(255,255,255,0.1);
+    --btn-hover: rgba(255,255,255,0.18);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body, html {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    background: var(--bg-color);
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* ======= LOGIN ======= */
+  #login-screen {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #0a0a0f;
+    overflow: hidden;
+  }
+  #login-bg-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  #login-card {
+    position: relative; z-index: 1;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    padding: 44px 40px 36px;
+    width: 340px;
+    backdrop-filter: blur(40px);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(255,255,255,0.06) inset;
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    animation: loginFadeIn 0.6s ease;
+  }
+  @keyframes loginFadeIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  #login-avatar {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; margin-bottom: 16px;
+    box-shadow: 0 0 0 4px rgba(99,102,241,0.25);
+  }
+  #login-card h2 {
+    margin: 0 0 4px; font-size: 22px; font-weight: 600;
+    color: #fff; letter-spacing: -0.3px;
+  }
+  #login-card .login-sub {
+    font-size: 13px; color: rgba(255,255,255,0.4); margin-bottom: 28px;
+  }
+  .login-field {
+    position: relative; width: 100%; margin-bottom: 12px;
+  }
+  .login-field input {
+    width: 100%; padding: 13px 16px 13px 42px;
+    border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.07); color: #fff;
+    font-size: 14px; outline: none; font-family: inherit;
+    transition: border-color 0.2s, background 0.2s; box-sizing: border-box;
+  }
+  .login-field input::placeholder { color: rgba(255,255,255,0.3); }
+  .login-field input:focus {
+    border-color: rgba(99,102,241,0.7);
+    background: rgba(99,102,241,0.1);
+  }
+  .login-field .field-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 15px; pointer-events: none; opacity: 0.5;
+  }
+  #login-card .login-btn {
+    width: 100%; padding: 13px; border-radius: 12px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: all 0.2s; margin-top: 4px;
+    background: linear-gradient(135deg,#6366f1,#8b5cf6);
+    color: white; box-shadow: 0 4px 20px rgba(99,102,241,0.4);
+  }
+  #login-card .login-btn:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(99,102,241,0.5); }
+  #login-card .login-btn:active { transform: translateY(0); }
+  #login-card .login-btn-secondary {
+    width: 100%; padding: 11px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: transparent; color: rgba(255,255,255,0.6);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    font-family: inherit; margin-top: 8px; transition: all 0.2s;
+  }
+  #login-card .login-btn-secondary:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  #login-error {
+    color: #ff5f57; font-size: 12px; min-height: 18px;
+    margin-top: -6px; margin-bottom: 4px; width: 100%; text-align: center;
+  }
+
+  /* Desktop */
+  #desktop { display: none; height: 100vh; position: relative; }
+
+  /* Windows */
+  .window {
+    position: absolute; min-width: 320px; min-height: 220px;
+    width: 480px; height: 340px;
+    background: var(--win-bg);
+    color: var(--text-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: none; flex-direction: column;
+    overflow: hidden;
+    border: 0.5px solid var(--border);
+    z-index: 10;
+    backdrop-filter: blur(20px);
+  }
+  .window.minimized { display: none !important; }
+  .window.fullscreen {
+    width: 100vw !important; height: 100vh !important;
+    top: 0 !important; left: 0 !important;
+    border-radius: 0 !important; z-index: 99999 !important;
+  }
+
+  /* macOS-style header */
+  .win-header {
+    padding: 12px 16px;
+    background: var(--win-header-bg);
+    display: flex; align-items: center; gap: 10px;
+    cursor: move; user-select: none;
+    border-bottom: 0.5px solid var(--border);
+    flex-shrink: 0;
+  }
+  .win-dots { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+  .win-dot {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: none; cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0; font-weight: 900; color: transparent;
+    transition: filter 0.15s, transform 0.15s;
+    position: relative; flex-shrink: 0;
+  }
+  .win-dot::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: rgba(0,0,0,0.15); opacity: 0; transition: opacity 0.15s;
+  }
+  .win-dots:hover .win-dot::after { opacity: 1; }
+  .win-dot.close   { background: #ff5f57; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.15); }
+  .win-dot.minimize{ background: #febc2e; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.15); }
+  .win-dot.fullscr { background: #28c840; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.15); }
+
+  /* Window lift on hover/focus */
+  .window {
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .window.active-win {
+    box-shadow: 0 28px 80px rgba(0,0,0,0.45), 0 2px 12px rgba(0,0,0,0.2);
+  }
+
+  /* Dock magnification */
+  #taskbar { perspective: 600px; }
+  .app-icon {
+    transition: background 0.15s, transform 0.2s cubic-bezier(0.34,1.56,0.64,1), width 0.2s, height 0.2s, font-size 0.2s;
+    transform-origin: bottom center;
+  }
+  .win-title {
+    flex: 1; text-align: center; font-size: 13px;
+    font-weight: 500; color: var(--text-muted);
+    pointer-events: none; margin-right: 45px;
+  }
+  .win-content { flex: 1; padding: 16px; overflow: auto; position: relative; }
+
+  /* Modern inputs/buttons global */
+  .window input[type=text], .window input[type=password],
+  .window textarea, .window select {
+    background: var(--input-bg); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text-color);
+    font-family: inherit; font-size: 13px;
+    padding: 8px 12px; outline: none; width: 100%;
+    transition: border-color 0.2s;
+  }
+  .window input:focus, .window textarea:focus { border-color: var(--accent); }
+  .window button:not(.win-dot) {
+    background: var(--btn-bg); border: none; border-radius: 8px;
+    color: var(--text-color); font-family: inherit; font-size: 13px;
+    font-weight: 500; padding: 8px 16px; cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .window button:not(.win-dot):hover { background: var(--btn-hover); }
+  .window button:not(.win-dot):active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent) !important; color: white !important; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-danger { background: #ff5f57 !important; color: white !important; }
+
+  iframe { width: 100%; height: 100%; border: none; }
+
+  /* Taskbar */
+  #taskbar {
+    position: fixed; bottom: 0; width: 100%; height: 56px;
+    background: var(--taskbar-color);
+    backdrop-filter: blur(20px);
+    display: flex; align-items: center;
+    padding: 0 14px; gap: 8px; color: white; user-select: none;
+    border-top: 0.5px solid rgba(255,255,255,0.1);
+  }
+  .app-icon {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; user-select: none;
+    transition: background 0.15s, transform 0.15s;
+    border: 0.5px solid rgba(255,255,255,0.08);
+  }
+  .app-icon:hover { background: rgba(255,255,255,0.22); transform: translateY(-2px); }
+  .minimized-icon {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; border-bottom: 2px solid rgba(255,255,255,0.4);
+  }
+  #time-display {
+    margin-left: auto; font-size: 13px; font-weight: 500;
+    font-family: 'Inter', monospace; color: rgba(255,255,255,0.9);
+    letter-spacing: 0.3px;
+  }
+
+  /* Notes canvas */
+  #note-canvas {
+    border: 1px solid var(--border); border-radius: 8px;
+    width: 100%; height: 160px; background: white; display: block;
+    cursor: crosshair;
+  }
+
+  /* Music Player */
+  .music-art {
+    width: 80px; height: 80px; border-radius: 10px;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; flex-shrink: 0;
+  }
+  .music-info { flex: 1; min-width: 0; }
+  .music-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .music-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  #audio-player { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+
+  /* Files */
+  #file-list { list-style: none; margin: 0; padding: 0; }
+  #file-list li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; transition: background 0.15s; margin-bottom: 4px;
+  }
+  #file-list li:hover { background: var(--input-bg); }
+
+  /* Terminal */
+  #term-out {
+    flex: 1; overflow-y: auto; padding: 4px 0;
+    font-size: 13px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  #term-in {
+    background: transparent; border: none; color: #0f0;
+    width: 100%; outline: none; font-family: 'Courier New', monospace;
+    font-size: 13px; padding: 4px 0;
+  }
+
+  /* Code Runner */
+  #code-input {
+    font-family: 'Courier New', monospace !important;
+    font-size: 13px !important; resize: vertical;
+    line-height: 1.5;
+  }
+  #code-output {
+    border: 1px solid var(--border); border-radius: 8px;
+    min-height: 80px; overflow: auto; background: var(--input-bg);
+    padding: 8px; font-size: 13px;
+  }
+
+  /* Typing */
+  #typing-text {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px !important; resize: vertical;
+    line-height: 1.7; min-height: 120px;
+  }
+  .stat-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 20px;
+    background: var(--input-bg); font-size: 12px; font-weight: 500;
+  }
+
+  /* Sci calc */
+  .calc-btn {
+    padding: 10px 4px !important; font-size: 13px !important;
+    border-radius: 8px !important; font-weight: 500 !important;
+    border: 0.5px solid var(--border) !important;
+  }
+  .calc-btn-op { background: rgba(255,149,0,0.15) !important; color: #e67e22; }
+  .calc-btn-fn { background: rgba(0,113,227,0.1) !important; color: var(--accent) !important; }
+  .calc-btn-eq { background: var(--accent) !important; color: white !important; }
+  .calc-btn-cl { background: rgba(255,95,87,0.15) !important; color: #ff5f57 !important; }
+  #calc-display {
+    font-size: 26px !important; text-align: right !important;
+    font-weight: 300 !important; padding: 12px 16px !important;
+    border-radius: 10px !important; margin-bottom: 10px !important;
+    letter-spacing: -0.5px; border: 1px solid var(--border) !important;
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 3px; }
+
+  /* Docs toolbar buttons */
+  .docs-btn {
+    padding: 4px 8px !important; font-size: 13px !important;
+    border-radius: 6px !important; min-width: 28px;
+    border: 1px solid var(--border) !important;
+  }
+
+  /* Sheets table */
+  #sheets-table th, #sheets-table td {
+    border: 1px solid var(--border); min-width: 80px; max-width: 160px;
+    height: 28px; padding: 0 6px; font-size: 12px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  #sheets-table th {
+    background: var(--win-header-bg); font-weight: 600;
+    text-align: center; font-size: 11px; color: var(--text-muted);
+    position: sticky; top: 0; z-index: 1; user-select: none;
+  }
+  #sheets-table .row-header {
+    background: var(--win-header-bg); font-weight: 600;
+    text-align: center; font-size: 11px; color: var(--text-muted);
+    min-width: 36px !important; max-width: 36px !important;
+    position: sticky; left: 0;
+  }
+  #sheets-table td.selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+  #sheets-table td input {
+    width: 100%; height: 100%; border: none; background: transparent;
+    font-size: 12px; font-family: inherit; color: var(--text-color);
+    padding: 0 4px; outline: none;
+  }
+
+  /* Slides panel thumbnails */
+  .slide-thumb {
+    width: 100%; aspect-ratio: 16/10; border-radius: 4px;
+    cursor: pointer; border: 2px solid transparent;
+    overflow: hidden; display: flex; align-items: center;
+    justify-content: center; font-size: 9px; text-align: center;
+    padding: 4px; color: #fff; font-weight: 600;
+    transition: border-color 0.15s;
+  }
+  .slide-thumb.active { border-color: var(--accent); }
+
+  /* Sysinfo cards */
+  .si-card {
+    background: var(--input-bg); border-radius: 10px;
+    padding: 12px 14px; border: 0.5px solid var(--border);
+  }
+  .si-label { font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .si-value { font-size: 20px; font-weight: 600; margin-top: 4px; }
+</style>
+</head>
+<body class="light-mode">
+  <div id="login-screen">
+    <canvas id="login-bg-canvas"></canvas>
+    <div id="login-card">
+      <div id="login-avatar">🖥️</div>
+      <h2>WinuxOS</h2>
+      <p class="login-sub">Sign in to continue</p>
+      <div class="login-field">
+        <span class="field-icon">👤</span>
+        <input type="text" id="user" placeholder="Username" autocomplete="off" />
+      </div>
+      <div class="login-field">
+        <span class="field-icon">🔒</span>
+        <input type="password" id="pass" placeholder="Password" />
+      </div>
+      <div id="login-error"></div>
+      <button class="login-btn" onclick="auth('login')">Sign In</button>
+      <button class="login-btn-secondary" onclick="auth('reg')">Create Account</button>
+    </div>
+  </div>
+
+  <div id="desktop">
+    <!-- Window Templates -->
+    <div id="win-notes" class="window" data-app="notes">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-notes')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-notes')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-notes')"></button>
+        </div>
+        <span class="win-title">Notes &amp; Draw</span>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column;gap:10px;overflow:auto;">
+        <textarea id="note-text" placeholder="Write your notes here..." style="min-height:80px;resize:vertical;line-height:1.6;"></textarea>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label style="font-size:12px;color:var(--text-muted);">Pen color</label>
+          <input type="color" id="pen-color" value="#000000" style="width:32px;height:28px;border:none;border-radius:6px;cursor:pointer;padding:0;background:none;" />
+          <label style="font-size:12px;color:var(--text-muted);">Size</label>
+          <input type="range" id="pen-size" min="1" max="20" value="2" style="flex:1;" />
+          <button onclick="clearCanvas()" class="btn-danger" style="padding:6px 12px;font-size:12px;">Clear</button>
+        </div>
+        <canvas id="note-canvas"></canvas>
+      </div>
+    </div>
+
+    <div id="win-search" class="window" data-app="search">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-search')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-search')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-search')"></button>
+        </div>
+        <span class="win-title">Search</span>
+      </div>
+      <iframe src="https://stuff.com"></iframe>
+    </div>
+
+    <div id="win-weather" class="window" data-app="weather">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-weather')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-weather')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-weather')"></button>
+        </div>
+        <span class="win-title">Weather</span>
+      </div>
+      <iframe src="https://www.accuweather.com/"></iframe>
+    </div>
+
+    <div id="win-calc" class="window" data-app="calc" style="width:440px;height:460px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-calc')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-calc')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-calc')"></button>
+        </div>
+        <span class="win-title">Scientific Calculator</span>
+      </div>
+      <div class="win-content" style="padding:12px;">
+        <input type="text" id="calc-display" readonly class="" style="width:100%;margin-bottom:10px;font-size:26px;text-align:right;font-weight:300;padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--input-bg);color:var(--text-color);font-family:'Courier New',monospace;letter-spacing:-0.5px;" />
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.sin(')">sin</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.cos(')">cos</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.tan(')">tan</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.log(')">ln</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.log10(')">log</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.sqrt(')">&#8730;</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.PI')">&#960;</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.E')">e</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('**2')">x&#178;</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('**')">x&#8319;</button>
+          <button class="calc-btn" onclick="calcSci('(')">(</button>
+          <button class="calc-btn" onclick="calcSci(')')">)</button>
+          <button class="calc-btn" onclick="calcSci('%')">%</button>
+          <button class="calc-btn calc-btn-cl" onclick="calcSciClear()">C</button>
+          <button class="calc-btn calc-btn-cl" onclick="calcSciBack()">&#9003;</button>
+          <button class="calc-btn" onclick="calcSci('7')">7</button>
+          <button class="calc-btn" onclick="calcSci('8')">8</button>
+          <button class="calc-btn" onclick="calcSci('9')">9</button>
+          <button class="calc-btn calc-btn-op" onclick="calcSci('/')">&#247;</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.abs(')">|x|</button>
+          <button class="calc-btn" onclick="calcSci('4')">4</button>
+          <button class="calc-btn" onclick="calcSci('5')">5</button>
+          <button class="calc-btn" onclick="calcSci('6')">6</button>
+          <button class="calc-btn calc-btn-op" onclick="calcSci('*')">&#215;</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.floor(')">&#8970;x&#8971;</button>
+          <button class="calc-btn" onclick="calcSci('1')">1</button>
+          <button class="calc-btn" onclick="calcSci('2')">2</button>
+          <button class="calc-btn" onclick="calcSci('3')">3</button>
+          <button class="calc-btn calc-btn-op" onclick="calcSci('-')">&#8722;</button>
+          <button class="calc-btn calc-btn-fn" onclick="calcSci('Math.ceil(')">&#8968;x&#8969;</button>
+          <button class="calc-btn" onclick="calcSci('0')">0</button>
+          <button class="calc-btn" onclick="calcSci('.')">.</button>
+          <button class="calc-btn calc-btn-eq" onclick="calcSciEval()" style="grid-column:span 2;">=</button>
+          <button class="calc-btn calc-btn-op" onclick="calcSci('+')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="win-music" class="window" data-app="music" style="width:380px;height:280px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-music')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-music')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-music')"></button>
+        </div>
+        <span class="win-title">Music</span>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;gap:14px;align-items:center;">
+          <div class="music-art" id="music-art">🎵</div>
+          <div class="music-info">
+            <div class="music-title" id="music-title">No track loaded</div>
+            <div class="music-sub" id="music-sub">Upload a file to play</div>
+          </div>
+        </div>
+        <audio id="audio-player" controls></audio>
+        <label style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--input-bg);border-radius:10px;cursor:pointer;border:1px dashed var(--border);">
+          <span style="font-size:20px;">📂</span>
+          <span style="font-size:13px;color:var(--text-muted);">Choose audio file...</span>
+          <input type="file" id="music-upload" accept="audio/*" style="display:none;" />
+        </label>
+      </div>
+    </div>
+
+    <div id="win-terminal" class="window" data-app="terminal" style="width:500px;height:340px;">
+      <div class="win-header" style="background:#1e1e1e;border-bottom-color:rgba(255,255,255,0.08);">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-terminal')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-terminal')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-terminal')"></button>
+        </div>
+        <span class="win-title" style="color:rgba(255,255,255,0.5);">Terminal</span>
+      </div>
+      <div class="win-content" style="background:#1e1e1e;color:#e2e2e2;font-family:'Courier New',monospace;display:flex;flex-direction:column;padding:12px 14px;">
+        <div id="term-out" style="color:#e2e2e2;">Type 'help' to see apps</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+          <span style="color:#28c840;font-size:13px;">&#10095;</span>
+          <input type="text" id="term-in" style="background:transparent;border:none;color:#0f0;width:100%;outline:none;font-family:'Courier New',monospace;font-size:13px;padding:2px 0;" />
+        </div>
+      </div>
+    </div>
+
+    <div id="win-settings" class="window" data-app="settings" style="width:400px;height:500px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-settings')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-settings')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-settings')"></button>
+        </div>
+        <span class="win-title">Settings</span>
+      </div>
+      <div class="win-content" style="overflow-y:auto; font-family:'Segoe UI',sans-serif;">
+
+        <!-- Theme -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Theme</strong><br/>
+          <button onclick="toggleTheme()" style="margin-top:6px;">Toggle Dark / Light Mode</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #ccc;margin:10px 0;"/>
+
+        <!-- Default Backgrounds -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Default Wallpapers</strong>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;">
+            <div class="bg-swatch" data-idx="0" onclick="selectDefaultBG(0)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#1a1a2e,#16213e);"></div>
+            <div class="bg-swatch" data-idx="1" onclick="selectDefaultBG(1)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#2d6a4f,#74c69d);"></div>
+            <div class="bg-swatch" data-idx="2" onclick="selectDefaultBG(2)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#6a0572,#e040fb);"></div>
+            <div class="bg-swatch" data-idx="3" onclick="selectDefaultBG(3)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#b5451b,#f4a261);"></div>
+            <div class="bg-swatch" data-idx="4" onclick="selectDefaultBG(4)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);"></div>
+            <div class="bg-swatch" data-idx="5" onclick="selectDefaultBG(5)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#c94b4b,#4b134f);"></div>
+            <div class="bg-swatch" data-idx="6" onclick="selectDefaultBG(6)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#005c97,#363795);"></div>
+            <div class="bg-swatch" data-idx="7" onclick="selectDefaultBG(7)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#134e5e,#71b280);"></div>
+            <div class="bg-swatch" data-idx="8" onclick="selectDefaultBG(8)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#f7971e,#ffd200);"></div>
+            <div class="bg-swatch" data-idx="9" onclick="selectDefaultBG(9)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#1f4037,#99f2c8);"></div>
+            <div class="bg-swatch" data-idx="10" onclick="selectDefaultBG(10)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#3a1c71,#d76d77,#ffaf7b);"></div>
+            <div class="bg-swatch" data-idx="11" onclick="selectDefaultBG(11)" style="height:48px;border-radius:6px;cursor:pointer;border:2px solid transparent;background:linear-gradient(135deg,#232526,#414345);"></div>
+          </div>
+        </div>
+
+        <!-- Custom BG -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Custom Wallpaper</strong><br/>
+          <input type="text" id="bg-url" placeholder="Paste image URL" style="width:100%;margin-top:6px;box-sizing:border-box;"/><br/>
+          <button onclick="changeBG()" style="margin-top:4px;">Apply URL</button>
+          <div style="margin-top:8px;">
+            <input type="file" id="bg-upload" accept="image/*"/>
+            <button onclick="applyBGFile()" style="margin-top:4px;">Apply from File</button>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #ccc;margin:10px 0;"/>
+
+        <!-- Text Size -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Text Size</strong>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <span style="font-size:12px;color:#888;">A</span>
+            <input type="range" id="font-size-slider" min="10" max="24" value="14" step="1"
+              oninput="updateFontSize(this.value)" style="flex:1;"/>
+            <span style="font-size:16px;color:#888;">A</span>
+            <span id="font-size-val" style="font-size:12px;min-width:30px;">14px</span>
+          </div>
+          <div id="font-size-preview" style="margin-top:6px;font-size:14px;color:#888;">Preview text</div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #ccc;margin:10px 0;"/>
+
+        <!-- Cursor -->
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Cursor</strong>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <label style="font-size:12px;min-width:50px;">Color</label>
+            <input type="color" id="cursor-color" value="#000000" oninput="updateCursor()"/>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <label style="font-size:12px;min-width:50px;">Size</label>
+            <input type="range" id="cursor-size" min="8" max="48" value="16" step="1"
+              oninput="updateCursor()" style="flex:1;"/>
+            <span id="cursor-size-val" style="font-size:12px;min-width:30px;">16px</span>
+          </div>
+        </div>
+
+        <small style="color:#888;">WinuxOS Settings</small>
+      </div>
+    </div>
+
+    <div id="win-browser" class="window" data-app="browser" style="width:600px;height:440px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-browser')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-browser')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-browser')"></button>
+        </div>
+        <span class="win-title">Browser</span>
+      </div>
+      <div style="display:flex;gap:8px;padding:8px 12px;background:var(--win-header-bg);border-bottom:0.5px solid var(--border);">
+        <input type="text" id="browser-url" placeholder="Enter URL..." style="flex:1;border-radius:8px;padding:7px 12px;" onkeydown="if(event.key==='Enter')browse()"/>
+        <button onclick="browse()" class="btn-primary" style="padding:7px 16px;">Go</button>
+      </div>
+      <iframe id="browser-frame" src=""></iframe>
+    </div>
+
+    <div id="win-code" class="window" data-app="code" style="width:520px;height:400px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-code')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-code')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-code')"></button>
+        </div>
+        <span class="win-title">Code Runner</span>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column;gap:10px;">
+        <textarea id="code-input" style="min-height:140px;resize:vertical;font-family:'Courier New',monospace;font-size:13px;line-height:1.5;" placeholder="// Write JS or HTML here..."></textarea>
+        <button onclick="runCode()" class="btn-primary" style="align-self:flex-start;">&#9654; Run</button>
+        <div id="code-output" style="flex:1;border:1px solid var(--border);border-radius:8px;min-height:80px;overflow:auto;background:var(--input-bg);padding:10px;font-size:13px;font-family:'Courier New',monospace;"></div>
+      </div>
+    </div>
+
+    <div id="win-typing" class="window" data-app="typing" style="width:500px;height:380px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-typing')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-typing')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-typing')"></button>
+        </div>
+        <span class="win-title">Typing</span>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column;gap:10px;">
+        <textarea id="typing-text" placeholder="Start typing here..." style="flex:1;min-height:140px;resize:vertical;line-height:1.7;font-size:14px;"></textarea>
+        <div style="display:flex;gap:8px;">
+          <span class="stat-badge" id="word-count">Words: 0</span>
+          <span class="stat-badge" id="letter-count">Letters: 0</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="typing-filename" placeholder="filename.txt" style="flex:1;" />
+          <button onclick="saveTypingAsFile()" class="btn-primary">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="win-files" class="window" data-app="files" style="width:440px;height:400px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-files')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-files')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-files')"></button>
+        </div>
+        <span class="win-title">Files</span>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:11px;color:var(--text-muted);padding:4px 0;">All file types supported — click to open text/html, others are downloaded</div>
+        <ul id="file-list" style="flex:1;overflow-y:auto;margin:0;padding:0;min-height:80px;"></ul>
+        <label style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--input-bg);border-radius:10px;cursor:pointer;border:1px dashed var(--border);">
+          <span style="font-size:18px;">&#43;</span>
+          <span style="font-size:13px;color:var(--text-muted);">Upload any file (.exe, .dat, .html, .txt, ...)</span>
+          <input type="file" id="file-upload" style="display:none;" />
+        </label>
+      </div>
+    </div>
+
+    <div id="win-texteditor" class="window" data-app="texteditor" style="width:500px;height:380px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-texteditor')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-texteditor')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-texteditor')"></button>
+        </div>
+        <span class="win-title">Text Editor</span>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="editor-filename" placeholder="filename.txt" style="flex:1;font-weight:500;" />
+          <button onclick="saveEditorFile()" class="btn-primary">Save</button>
+        </div>
+        <textarea id="editor-text" style="flex:1;min-height:200px;font-family:'Courier New',monospace;font-size:13px;line-height:1.6;resize:vertical;"></textarea>
+      </div>
+    </div>
+
+    <div id="win-sysinfo" class="window" data-app="sysinfo" style="width:360px;height:400px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-sysinfo')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-sysinfo')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-sysinfo')"></button>
+        </div>
+        <span class="win-title">System Info</span>
+      </div>
+      <div class="win-content" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="si-card">
+            <div class="si-label">&#128267; Battery</div>
+            <div class="si-value" id="si-battery">--</div>
+          </div>
+          <div class="si-card">
+            <div class="si-label">&#128246; Network</div>
+            <div class="si-value" id="si-wifi" style="font-size:15px;margin-top:6px;">--</div>
+          </div>
+        </div>
+        <div class="si-card">
+          <div class="si-label">&#128336; Local Time</div>
+          <div class="si-value" id="si-time" style="font-family:'Courier New',monospace;font-size:24px;">--</div>
+        </div>
+        <div class="si-card">
+          <div class="si-label" style="margin-bottom:8px;">&#127758; Time by ZIP</div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="si-zip" placeholder="e.g. 10001" maxlength="5" style="flex:1;" />
+            <button onclick="lookupZipTime()" class="btn-primary" style="white-space:nowrap;">Look up</button>
+          </div>
+          <div id="si-zip-result" style="margin-top:8px;font-size:13px;color:var(--text-muted);min-height:18px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="win-htmlviewer" class="window" data-app="htmlviewer" style="width:560px;height:420px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-htmlviewer')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-htmlviewer')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-htmlviewer')"></button>
+        </div>
+        <span class="win-title" id="htmlviewer-titlebar">HTML Viewer</span>
+      </div>
+      <div class="win-content" style="padding:0;display:flex;flex-direction:column;">
+        <iframe id="htmlviewer-frame" style="flex:1;width:100%;border:none;"></iframe>
+      </div>
+    </div>
+
+    <!-- OneCompiler Code Tester -->
+    <div id="win-onecompiler" class="window" data-app="onecompiler" style="width:680px;height:520px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-onecompiler')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-onecompiler')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-onecompiler')"></button>
+        </div>
+        <span class="win-title">Code Tester — OneCompiler</span>
+      </div>
+      <div class="win-content" style="padding:0;display:flex;flex-direction:column;">
+        <iframe src="https://onecompiler.com/" style="flex:1;width:100%;border:none;" allow="fullscreen"></iframe>
+      </div>
+    </div>
+
+    <!-- WinuxDocs - Word Processor -->
+    <div id="win-docs" class="window" data-app="docs" style="width:720px;height:540px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-docs')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-docs')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-docs')"></button>
+        </div>
+        <span class="win-title">WinuxDocs</span>
+      </div>
+      <!-- Toolbar -->
+      <div style="display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:var(--win-header-bg);border-bottom:0.5px solid var(--border);align-items:center;">
+        <select id="docs-font" onchange="docsExec('fontName',this.value)" style="padding:4px 6px;border-radius:6px;font-size:12px;border:1px solid var(--border);background:var(--input-bg);color:var(--text-color);max-width:110px;">
+          <option>Arial</option><option>Georgia</option><option>Courier New</option><option>Times New Roman</option><option>Verdana</option><option>Inter</option>
+        </select>
+        <select id="docs-size" onchange="docsExec('fontSize',this.value)" style="padding:4px 6px;border-radius:6px;font-size:12px;border:1px solid var(--border);background:var(--input-bg);color:var(--text-color);width:58px;">
+          <option value="1">8</option><option value="2">10</option><option value="3" selected>12</option><option value="4">14</option><option value="5">18</option><option value="6">24</option><option value="7">36</option>
+        </select>
+        <div style="width:1px;height:22px;background:var(--border);margin:0 2px;"></div>
+        <button class="docs-btn" onclick="docsExec('bold')" title="Bold"><b>B</b></button>
+        <button class="docs-btn" onclick="docsExec('italic')" title="Italic"><i>I</i></button>
+        <button class="docs-btn" onclick="docsExec('underline')" title="Underline"><u>U</u></button>
+        <button class="docs-btn" onclick="docsExec('strikeThrough')" title="Strikethrough"><s>S</s></button>
+        <div style="width:1px;height:22px;background:var(--border);margin:0 2px;"></div>
+        <button class="docs-btn" onclick="docsExec('justifyLeft')" title="Align Left">&#8676;</button>
+        <button class="docs-btn" onclick="docsExec('justifyCenter')" title="Center">&#8677;</button>
+        <button class="docs-btn" onclick="docsExec('justifyRight')" title="Align Right">&#8678;</button>
+        <div style="width:1px;height:22px;background:var(--border);margin:0 2px;"></div>
+        <button class="docs-btn" onclick="docsExec('insertUnorderedList')" title="Bullet List">&#8226;&#8212;</button>
+        <button class="docs-btn" onclick="docsExec('insertOrderedList')" title="Numbered List">1.</button>
+        <div style="width:1px;height:22px;background:var(--border);margin:0 2px;"></div>
+        <input type="color" id="docs-color" value="#000000" title="Text color" onchange="docsExec('foreColor',this.value)" style="width:28px;height:28px;border:none;border-radius:6px;cursor:pointer;padding:0;background:none;" />
+        <button class="docs-btn" onclick="docsExec('removeFormat')" title="Clear formatting">&#10006;F</button>
+        <div style="margin-left:auto;display:flex;gap:6px;">
+          <button onclick="docsSave()" class="btn-primary" style="font-size:12px;padding:5px 12px;">Save to Files</button>
+          <button onclick="docsPrint()" style="font-size:12px;padding:5px 12px;">Print</button>
+        </div>
+      </div>
+      <!-- Page -->
+      <div style="flex:1;overflow-y:auto;background:#e8e8e8;padding:20px;display:flex;justify-content:center;">
+        <div id="docs-editor" contenteditable="true"
+          style="width:680px;min-height:900px;background:white;padding:60px 72px;box-shadow:0 2px 12px rgba(0,0,0,0.12);border-radius:2px;font-family:Arial,sans-serif;font-size:14px;line-height:1.7;color:#111;outline:none;">
+          <h1 style="font-size:26px;font-weight:600;margin-bottom:8px;">Untitled Document</h1>
+          <p>Start typing here...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- WinuxSheets - Spreadsheet -->
+    <div id="win-sheets" class="window" data-app="sheets" style="width:740px;height:520px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-sheets')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-sheets')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-sheets')"></button>
+        </div>
+        <span class="win-title">WinuxSheets</span>
+      </div>
+      <!-- Toolbar -->
+      <div style="display:flex;gap:6px;padding:8px 12px;background:var(--win-header-bg);border-bottom:0.5px solid var(--border);align-items:center;flex-wrap:wrap;">
+        <span id="sheets-cell-ref" style="font-size:12px;font-weight:600;min-width:40px;color:var(--text-muted);">A1</span>
+        <input type="text" id="sheets-formula-bar" placeholder="Value or =formula" style="flex:1;min-width:120px;font-size:13px;font-family:'Courier New',monospace;" onkeydown="sheetsFormulaKey(event)" />
+        <div style="margin-left:auto;display:flex;gap:6px;">
+          <button onclick="sheetsAddRow()" style="font-size:12px;padding:5px 10px;">+Row</button>
+          <button onclick="sheetsAddCol()" style="font-size:12px;padding:5px 10px;">+Col</button>
+          <button onclick="sheetsSave()" class="btn-primary" style="font-size:12px;padding:5px 12px;">Save CSV</button>
+        </div>
+      </div>
+      <div style="flex:1;overflow:auto;">
+        <table id="sheets-table" style="border-collapse:collapse;table-layout:fixed;font-size:13px;min-width:100%;"></table>
+      </div>
+    </div>
+
+    <!-- WinuxSlides - Presentation -->
+    <div id="win-slides" class="window" data-app="slides" style="width:720px;height:540px;">
+      <div class="win-header">
+        <div class="win-dots">
+          <button class="win-dot close" title="Close" onclick="closeWin('win-slides')"></button>
+          <button class="win-dot minimize" title="Minimize" onclick="minimizeWin(event,'win-slides')"></button>
+          <button class="win-dot fullscr" title="Fullscreen" onclick="toggleFullscreen(event,'win-slides')"></button>
+        </div>
+        <span class="win-title">WinuxSlides</span>
+      </div>
+      <!-- Toolbar -->
+      <div style="display:flex;gap:6px;padding:8px 12px;background:var(--win-header-bg);border-bottom:0.5px solid var(--border);align-items:center;flex-wrap:wrap;">
+        <button onclick="slidesNew()" style="font-size:12px;padding:5px 10px;">+ Slide</button>
+        <button onclick="slidesDup()" style="font-size:12px;padding:5px 10px;">Duplicate</button>
+        <button onclick="slidesDel()" style="font-size:12px;padding:5px 10px;background:rgba(255,95,87,0.12);color:#ff5f57;">Delete</button>
+        <div style="width:1px;height:22px;background:var(--border);margin:0 2px;"></div>
+        <input type="color" id="slides-bg-color" value="#1a1a2e" title="Slide background" onchange="slidesSetBg(this.value)" style="width:28px;height:28px;border:none;border-radius:6px;cursor:pointer;" />
+        <input type="color" id="slides-text-color" value="#ffffff" title="Text color" onchange="slidesSetTextColor(this.value)" style="width:28px;height:28px;border:none;border-radius:6px;cursor:pointer;" />
+        <select id="slides-layout" onchange="slidesSetLayout(this.value)" style="padding:4px 6px;border-radius:6px;font-size:12px;border:1px solid var(--border);background:var(--input-bg);color:var(--text-color);">
+          <option value="title">Title Slide</option>
+          <option value="content">Title + Content</option>
+          <option value="blank">Blank</option>
+        </select>
+        <div style="margin-left:auto;display:flex;gap:6px;">
+          <button onclick="slidesPresent()" class="btn-primary" style="font-size:12px;padding:5px 14px;">&#9654; Present</button>
+        </div>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden;">
+        <!-- Slide panel -->
+        <div id="slides-panel" style="width:140px;flex-shrink:0;overflow-y:auto;background:var(--input-bg);border-right:0.5px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:6px;"></div>
+        <!-- Editor area -->
+        <div style="flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;background:#555;padding:20px;">
+          <div id="slides-canvas" style="width:560px;height:350px;background:#1a1a2e;border-radius:4px;box-shadow:0 4px 24px rgba(0,0,0,0.4);position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:40px;">
+            <div id="slides-title-el" contenteditable="true" style="width:100%;text-align:center;font-size:28px;font-weight:700;color:#fff;outline:none;border:none;background:transparent;" placeholder="Click to add title">New Presentation</div>
+            <div id="slides-body-el" contenteditable="true" style="width:100%;text-align:center;font-size:15px;color:rgba(255,255,255,0.75);outline:none;background:transparent;min-height:30px;" placeholder="Click to add text">Click to add subtitle</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="taskbar">
+      <div class="app-icon" onclick="openWin('win-terminal')">🖥️</div>
+      <div class="app-icon" onclick="openWin('win-notes')">📝</div>
+      <div class="app-icon" onclick="openWin('win-search')">🔍</div>
+      <div class="app-icon" onclick="openWin('win-weather')">☀️</div>
+      <div class="app-icon" onclick="openWin('win-calc')">🧮</div>
+      <div class="app-icon" onclick="openWin('win-music')">🎵</div>
+      <div class="app-icon" onclick="openWin('win-browser')">🌐</div>
+      <div class="app-icon" onclick="openWin('win-code')">💻</div>
+      <div class="app-icon" onclick="openWin('win-onecompiler')" title="Code Tester">⚗️</div>
+      <div class="app-icon" onclick="openWin('win-docs')" title="WinuxDocs">📃</div>
+      <div class="app-icon" onclick="openWin('win-sheets')" title="WinuxSheets">📊</div>
+      <div class="app-icon" onclick="openWin('win-slides')" title="WinuxSlides">🖼️</div>
+      <div class="app-icon" onclick="openWin('win-settings')">⚙️</div>
+      <div class="app-icon" onclick="openSysInfo()">🔋</div>
+      <div class="app-icon" onclick="openWin('win-typing')">🖊</div>
+      <div class="app-icon" onclick="openWin('win-files')">📁</div>
+      <div id="time-display"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- Window Logic ---
+    // Default sizes per window (matches the style= attributes on each window div)
+    const WIN_SIZES = {
+      'win-calc':       {w:'440px', h:'460px'},
+      'win-music':      {w:'380px', h:'280px'},
+      'win-terminal':   {w:'500px', h:'340px'},
+      'win-settings':   {w:'400px', h:'500px'},
+      'win-browser':    {w:'600px', h:'440px'},
+      'win-code':       {w:'520px', h:'400px'},
+      'win-typing':     {w:'500px', h:'380px'},
+      'win-files':      {w:'440px', h:'400px'},
+      'win-texteditor': {w:'500px', h:'380px'},
+      'win-sysinfo':    {w:'360px', h:'400px'},
+      'win-htmlviewer': {w:'560px', h:'420px'},
+      'win-onecompiler':{w:'680px', h:'520px'},
+      'win-docs':       {w:'720px', h:'540px'},
+      'win-sheets':     {w:'740px', h:'520px'},
+      'win-slides':     {w:'720px', h:'540px'},
+    };
+    function openWin(id) {
+      const win = document.getElementById(id);
+      if(!win) return;
+      win.style.display = 'flex';
+      win.classList.remove('minimized');
+      removeMinimizedIcon(id);
+      if (!win.classList.contains('fullscreen')) {
+        const sz = WIN_SIZES[id] || {w:'480px', h:'340px'};
+        win.style.top  = '40px';
+        win.style.left = '60px';
+        win.style.width  = sz.w;
+        win.style.height = sz.h;
+      }
+      bringToFront(win);
+      // App-specific init
+      if(id === 'win-sheets') { setTimeout(sheetsInit, 50); setTimeout(()=>sheetsSelect(1,1), 120); }
+      if(id === 'win-slides') setTimeout(slidesInit, 50);
+    }
+    function closeWin(id) {
+      const win = document.getElementById(id);
+      win.style.display = 'none';
+      removeMinimizedIcon(id);
+    }
+    function bringToFront(win) {
+      const windows = document.querySelectorAll('.window');
+      let maxZ = 10;
+      windows.forEach(w => {
+        const z = parseInt(getComputedStyle(w).zIndex) || 10;
+        if (z > maxZ) maxZ = z;
+      });
+      win.style.zIndex = maxZ + 1;
+    }
+    function minimizeWin(e,id) {
+      e.stopPropagation();
+      const win = document.getElementById(id);
+      win.classList.add('minimized');
+      createMinimizedIcon(id);
+    }
+    function createMinimizedIcon(id) {
+      if(document.getElementById('minimized-' + id)) return;
+      const desktop = document.getElementById('taskbar');
+      const win = document.getElementById(id);
+      const appIcons = {
+        'win-terminal': '🖥️',
+        'win-notes': '📝',
+        'win-search': '🔍',
+        'win-weather': '☀️',
+        'win-calc': '🧮',
+        'win-music': '🎵',
+        'win-browser': '🌐',
+        'win-code': '💻',
+        'win-settings': '⚙️',
+        'win-typing': '🖊',
+        'win-files': '📁',
+        'win-texteditor': '📄',
+        'win-sysinfo': '🔋',
+        'win-htmlviewer': '🌐',
+        'win-onecompiler': '⚗️',
+        'win-docs': '📃',
+        'win-sheets': '📊',
+        'win-slides': '🖼️'
+      };
+      const icon = appIcons[id] || '🗔';
+      const miniIcon = document.createElement('div');
+      miniIcon.className = 'minimized-icon';
+      miniIcon.id = 'minimized-' + id;
+      miniIcon.title = 'Restore ' + win.querySelector('.win-title').textContent;
+      miniIcon.innerText = icon;
+      miniIcon.onclick = () => {
+        openWin(id);
+      };
+      desktop.appendChild(miniIcon);
+    }
+    function removeMinimizedIcon(id) {
+      const miniIcon = document.getElementById('minimized-' + id);
+      if (miniIcon) miniIcon.remove();
+    }
+
+    function toggleFullscreen(e,id) {
+      e.stopPropagation();
+      const win = document.getElementById(id);
+      if (!win.classList.contains('fullscreen')) {
+        win.dataset.prevTop = win.style.top;
+        win.dataset.prevLeft = win.style.left;
+        win.dataset.prevWidth = win.style.width;
+        win.dataset.prevHeight = win.style.height;
+        win.classList.add('fullscreen');
+        win.style.top = '0';
+        win.style.left = '0';
+        win.style.width = '100vw';
+        win.style.height = '100vh';
+      } else {
+        win.classList.remove('fullscreen');
+        win.style.top = win.dataset.prevTop || '50px';
+        win.style.left = win.dataset.prevLeft || '50px';
+        win.style.width = win.dataset.prevWidth || '400px';
+        win.style.height = win.dataset.prevHeight || '300px';
+      }
+      bringToFront(win);
+    }
+
+    // --- Authentication ---
+    function auth(type) {
+      const u = document.getElementById('user').value.trim();
+      const p = document.getElementById('pass').value;
+      const errEl = document.getElementById('login-error');
+      if(!u || !p) { if(errEl) errEl.textContent = 'Please fill in all fields.'; return; }
+      if (type === 'reg') {
+        localStorage.setItem('os_user', JSON.stringify({ u, p }));
+        if(errEl) { errEl.style.color = '#28c840'; errEl.textContent = 'Account created! You can sign in now.'; }
+      } else {
+        const data = JSON.parse(localStorage.getItem('os_user') || 'null');
+        if (data && data.u === u && data.p === p) {
+          document.getElementById('login-screen').style.display = 'none';
+          document.getElementById('desktop').style.display = 'block';
+          loadFiles();
+        } else {
+          if(errEl) { errEl.style.color = '#ff5f57'; errEl.textContent = 'Incorrect username or password.'; }
+          document.getElementById('pass').value = '';
+        }
+      }
+    }
+
+    // Support Enter key on login
+    ['user','pass'].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('keydown', e => { if(e.key === 'Enter') auth('login'); });
+    });
+
+    // --- Drawing System ---
+    const canvas = document.getElementById('note-canvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    let drawing = false;
+    if(ctx){
+      canvas.onmousedown = () => (drawing = true);
+      canvas.onmouseup = () => {
+        drawing = false;
+        ctx.beginPath();
+      };
+      canvas.onmousemove = (e) => {
+        if (!drawing) return;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineTo(e.offsetX, e.offsetY);
+        ctx.stroke();
+      };
+    }
+    function clearCanvas() {
+      if(ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // --- Scientific Calculator ---
+    function calcSci(val) {
+      const d = document.getElementById('calc-display');
+      if (!d) return;
+      d.value += val;
+    }
+    function calcSciClear() {
+      const d = document.getElementById('calc-display');
+      if (d) d.value = '';
+    }
+    function calcSciBack() {
+      const d = document.getElementById('calc-display');
+      if (d) d.value = d.value.slice(0, -1);
+    }
+    function calcSciEval() {
+      const d = document.getElementById('calc-display');
+      if (!d) return;
+      try {
+        // Replace trig functions to use radians, support sin/cos/tan
+        let expr = d.value
+          .replace(/\bsin\(/g, 'Math.sin(')
+          .replace(/\bcos\(/g, 'Math.cos(')
+          .replace(/\btan\(/g, 'Math.tan(');
+        let result = eval(expr);
+        // Round to avoid floating point noise
+        if (typeof result === 'number') result = parseFloat(result.toPrecision(10));
+        d.value = result;
+      } catch {
+        d.value = 'Error';
+      }
+    }
+
+    // --- Music System ---
+    const musicUpload = document.getElementById('music-upload');
+    if(musicUpload) {
+      musicUpload.onchange = function (e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const url = URL.createObjectURL(file);
+        document.getElementById('audio-player').src = url;
+        document.getElementById('audio-player').play();
+        const name = file.name.replace(/\.[^.]+$/, '');
+        document.getElementById('music-title').textContent = name;
+        document.getElementById('music-sub').textContent = file.type || 'Audio file';
+        const colors = ['135deg,#667eea,#764ba2','135deg,#f093fb,#f5576c','135deg,#4facfe,#00f2fe','135deg,#43e97b,#38f9d7','135deg,#fa709a,#fee140'];
+        document.getElementById('music-art').style.background = `linear-gradient(${colors[Math.floor(Math.random()*colors.length)]})`;
+      };
+    }
+    // --- Settings ---
+    const defaultBGs = [
+      'linear-gradient(135deg,#1a1a2e,#16213e)',
+      'linear-gradient(135deg,#2d6a4f,#74c69d)',
+      'linear-gradient(135deg,#6a0572,#e040fb)',
+      'linear-gradient(135deg,#b5451b,#f4a261)',
+      'linear-gradient(135deg,#0f2027,#203a43,#2c5364)',
+      'linear-gradient(135deg,#c94b4b,#4b134f)',
+      'linear-gradient(135deg,#005c97,#363795)',
+      'linear-gradient(135deg,#134e5e,#71b280)',
+      'linear-gradient(135deg,#f7971e,#ffd200)',
+      'linear-gradient(135deg,#1f4037,#99f2c8)',
+      'linear-gradient(135deg,#3a1c71,#d76d77,#ffaf7b)',
+      'linear-gradient(135deg,#232526,#414345)'
+    ];
+    function selectDefaultBG(idx) {
+      document.querySelectorAll('.bg-swatch').forEach(s => s.style.border = '2px solid transparent');
+      const active = document.querySelector(`.bg-swatch[data-idx="${idx}"]`);
+      if (active) active.style.border = '2px solid #fff';
+      document.body.style.backgroundImage = '';
+      document.body.style.background = defaultBGs[idx];
+    }
+    function toggleTheme() {
+      document.body.classList.toggle('dark-mode');
+    }
+    function changeBG() {
+      const url = document.getElementById('bg-url').value;
+      if(url) {
+        document.querySelectorAll('.bg-swatch').forEach(s => s.style.border = '2px solid transparent');
+        document.body.style.backgroundImage = `url('${url}')`;
+      }
+    }
+    function applyBGFile() {
+      const fileInput = document.getElementById('bg-upload');
+      if (fileInput.files.length === 0) {
+        alert('Please select an image file first.');
+        return;
+      }
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        document.querySelectorAll('.bg-swatch').forEach(s => s.style.border = '2px solid transparent');
+        document.body.style.backgroundImage = `url('${e.target.result}')`;
+      };
+      reader.readAsDataURL(file);
+    }
+    function updateFontSize(val) {
+      document.getElementById('font-size-val').textContent = val + 'px';
+      document.getElementById('font-size-preview').style.fontSize = val + 'px';
+      document.body.style.fontSize = val + 'px';
+    }
+    function updateCursor() {
+      const color = document.getElementById('cursor-color').value;
+      const size  = parseInt(document.getElementById('cursor-size').value);
+      document.getElementById('cursor-size-val').textContent = size + 'px';
+      const h = Math.round(size * 1.375);
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${h}' viewBox='0 0 16 22'><path d='M0 0 L0 20 L5 14 L8 22 L10 21 L7 13 L13 13 Z' fill='${color}'/></svg>`;
+      const encoded = 'data:image/svg+xml;base64,' + btoa(svg);
+      document.body.style.cursor = `url('${encoded}') 0 0, auto`;
+    }
+
+    // --- Browser ---
+    function browse() {
+      const url = document.getElementById('browser-url').value;
+      if (!url) return;
+      let dest = url;
+      if(!dest.startsWith('http://') && !dest.startsWith('https://')){
+        dest = 'http://' + dest;
+      }
+      document.getElementById('browser-frame').src = dest;
+    }
+
+    // --- Code Runner ---
+    function runCode() {
+      const code = document.getElementById('code-input').value;
+      const out = document.getElementById('code-output');
+      try {
+        out.innerHTML = eval(code);
+      } catch (e) {
+        out.innerHTML = `<iframe srcdoc="${code.replace(/"/g, '&quot;')}"></iframe>`;
+      }
+    }
+
+    // --- Terminal ---
+    const termIn = document.getElementById('term-in');
+    if(termIn){
+      termIn.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+          const cmd = this.value.toLowerCase();
+          if (cmd === 'help')
+            alert('Apps: notes, search, weather, calc, music, settings, typing, files');
+          else if (cmd === 'open notes') openWin('win-notes');
+          else if (cmd === 'open typing') openWin('win-typing');
+          else if (cmd === 'open files') openWin('win-files');
+          this.value = '';
+        }
+      });
+    }
+
+    // --- Time Display ---
+    function updateTime() {
+      const timeElem = document.getElementById('time-display');
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString();
+      timeElem.textContent = timeStr;
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // --- System Info Window ---
+    let siTimeInterval = null;
+    async function openSysInfo() {
+      openWin('win-sysinfo');
+      // Local time ticker
+      if (siTimeInterval) clearInterval(siTimeInterval);
+      function tickTime() {
+        const el = document.getElementById('si-time');
+        if (el) el.textContent = new Date().toLocaleTimeString();
+      }
+      tickTime();
+      siTimeInterval = setInterval(tickTime, 1000);
+      // Battery
+      const batEl = document.getElementById('si-battery');
+      if (navigator.getBattery) {
+        try {
+          const bat = await navigator.getBattery();
+          function updateBat() {
+            const pct = Math.round(bat.level * 100);
+            const charging = bat.charging ? ' (Charging)' : '';
+            batEl.textContent = pct + '%' + charging;
+          }
+          updateBat();
+          bat.addEventListener('levelchange', updateBat);
+          bat.addEventListener('chargingchange', updateBat);
+        } catch { batEl.textContent = 'Unavailable'; }
+      } else { batEl.textContent = 'Not supported'; }
+      // Network
+      const wifiEl = document.getElementById('si-wifi');
+      if (navigator.connection) {
+        const c = navigator.connection;
+        wifiEl.textContent = (c.effectiveType || 'Unknown') + (c.downlink ? ' — ' + c.downlink + ' Mbps' : '');
+      } else {
+        wifiEl.textContent = navigator.onLine ? 'Online' : 'Offline';
+      }
+    }
+    async function lookupZipTime() {
+      const zip = document.getElementById('si-zip').value.trim();
+      const resEl = document.getElementById('si-zip-result');
+      if (!zip || zip.length !== 5 || isNaN(zip)) {
+        resEl.textContent = 'Enter a valid 5-digit US ZIP code.';
+        return;
+      }
+      resEl.textContent = 'Looking up...';
+      try {
+        // Use zippopotam to get lat/lon then timeapi.io
+        const geoRes = await fetch(`https://api.zippopotam.us/us/${zip}`);
+        if (!geoRes.ok) { resEl.textContent = 'ZIP not found.'; return; }
+        const geoData = await geoRes.json();
+        const city = geoData.places[0]['place name'];
+        const state = geoData.places[0]['state abbreviation'];
+        const lat = parseFloat(geoData.places[0].latitude);
+        const lon = parseFloat(geoData.places[0].longitude);
+        const tzRes = await fetch(`https://timeapi.io/api/time/current/coordinate?latitude=${lat}&longitude=${lon}`);
+        if (!tzRes.ok) { resEl.textContent = 'Could not fetch time.'; return; }
+        const tzData = await tzRes.json();
+        resEl.textContent = `${city}, ${state}: ${tzData.time} (${tzData.timeZone})`;
+      } catch {
+        resEl.textContent = 'Error fetching time.';
+      }
+    }
+
+    // --- Typing App Logic ---
+    const typingText = document.getElementById('typing-text');
+    const wordCountElem = document.getElementById('word-count');
+    const letterCountElem = document.getElementById('letter-count');
+
+    function updateTypingStats() {
+      if(!typingText) return;
+      const text = typingText.value;
+      // Count words (ignoring multiple spaces)
+      const words = text.trim().split(/\s+/).filter(Boolean).length;
+      const letters = text.replace(/\s/g, '').length;
+      wordCountElem.textContent = `Words: ${words}`;
+      letterCountElem.textContent = `Letters: ${letters}`;
+
+      // Change color dynamically by word count (few words - blue, many words - green, very many - orange, else red)
+      let color = 'red';
+      if(words < 5) color = 'blue';
+      else if(words < 25) color = 'green';
+      else if(words < 50) color = 'orange';
+      else color = 'purple';
+      wordCountElem.style.color = color;
+      letterCountElem.style.color = color;
+    }
+    if(typingText){
+      typingText.addEventListener('input', updateTypingStats);
+      updateTypingStats();
+    }
+
+    // Save typing content as file to Files
+    function saveTypingAsFile() {
+      const filename = document.getElementById('typing-filename').value.trim();
+      if(!filename){
+        alert('Please enter a filename for saving');
+        return;
+      }
+      if(!filename.toLowerCase().endsWith('.txt')){
+        alert('Filename must end with .txt extension');
+        return;
+      }
+      const content = typingText.value;
+      saveFile(filename, content);
+      alert(`Saved as ${filename} in Files`);
+      // Optionally clear filename input
+      document.getElementById('typing-filename').value = '';
+    }
+
+    // --- Files App Logic ---
+    const fileListElem = document.getElementById('file-list');
+    let filesStorageKey = 'webos_files';
+
+    // Load files from localStorage
+    function loadFiles() {
+      const filesStr = localStorage.getItem(filesStorageKey);
+      let files = [];
+      if(filesStr){ try { files = JSON.parse(filesStr); if(!Array.isArray(files)) files=[]; } catch { files=[]; } }
+      fileListElem.innerHTML = '';
+      if(files.length === 0) {
+        fileListElem.innerHTML = '<li style="color:var(--text-muted);font-size:13px;padding:10px 12px;">No files stored yet</li>';
+        return;
+      }
+      files.forEach((f, i) => {
+        const li = document.createElement('li');
+        li.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;cursor:default;font-size:13px;transition:background 0.15s;margin-bottom:4px;';
+        const icon = document.createElement('span');
+        icon.textContent = getFileIcon(f.name);
+        icon.style.fontSize = '18px';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = f.name;
+        nameSpan.style.flex = '1';
+        const ext = f.name.split('.').pop().toLowerCase();
+        const isHtml = ext === 'html' || ext === 'htm';
+        const isText = f.type === 'text' || !f.type;
+        const openBtn = document.createElement('button');
+        openBtn.style.cssText = 'font-size:11px;padding:4px 10px;border-radius:6px;';
+        if(isHtml) {
+          openBtn.textContent = 'Open';
+          openBtn.onclick = () => openHtmlViewer(f.name, f.content);
+        } else if(isText) {
+          openBtn.textContent = 'Edit';
+          openBtn.onclick = () => openTextEditor(f.name, f.content);
+        } else {
+          openBtn.textContent = '⬇ Download';
+          openBtn.onclick = () => {
+            const a = document.createElement('a');
+            a.href = f.content;
+            a.download = f.name;
+            a.click();
+          };
+        }
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '✕';
+        delBtn.style.cssText = 'font-size:11px;padding:4px 8px;border-radius:6px;background:rgba(255,95,87,0.12);color:#ff5f57;';
+        delBtn.onclick = () => deleteFile(f.name);
+        li.appendChild(icon);
+        li.appendChild(nameSpan);
+        li.appendChild(openBtn);
+        li.appendChild(delBtn);
+        li.onmouseenter = () => li.style.background = 'var(--input-bg)';
+        li.onmouseleave = () => li.style.background = '';
+        fileListElem.appendChild(li);
+      });
+    }
+
+    function deleteFile(name) {
+      const filesStr = localStorage.getItem(filesStorageKey);
+      let files = [];
+      try { files = JSON.parse(filesStr); } catch {}
+      files = files.filter(f => f.name !== name);
+      localStorage.setItem(filesStorageKey, JSON.stringify(files));
+      loadFiles();
+    }
+    // Save a file in localStorage (update if exists)
+    function saveFile(name, content, type) {
+      const filesStr = localStorage.getItem(filesStorageKey);
+      let files = [];
+      if(filesStr){
+        try { files = JSON.parse(filesStr); if(!Array.isArray(files)) files = []; } catch { files = []; }
+      }
+      const idx = files.findIndex(f => f.name === name);
+      const entry = { name, content, type: type || 'text' };
+      if(idx > -1) files[idx] = entry; else files.push(entry);
+      localStorage.setItem(filesStorageKey, JSON.stringify(files));
+      loadFiles();
+    }
+
+    // Upload file input — accepts ALL types
+    const fileUploadInput = document.getElementById('file-upload');
+    if(fileUploadInput){
+      fileUploadInput.onchange = e => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const name = file.name.toLowerCase();
+        const isText = name.endsWith('.txt') || name.endsWith('.html') || name.endsWith('.htm')
+                    || name.endsWith('.css') || name.endsWith('.js') || name.endsWith('.json')
+                    || name.endsWith('.xml') || name.endsWith('.csv') || name.endsWith('.md');
+        if(isText) {
+          const reader = new FileReader();
+          reader.onload = function(evt){
+            saveFile(file.name, evt.target.result, 'text');
+            if(name.endsWith('.html') || name.endsWith('.htm')) openHtmlViewer(file.name, evt.target.result);
+            else openTextEditor(file.name, evt.target.result);
+            fileUploadInput.value = '';
+          };
+          reader.readAsText(file);
+        } else {
+          // Binary / unknown — store as data URL for download
+          const reader = new FileReader();
+          reader.onload = function(evt){
+            saveFile(file.name, evt.target.result, 'binary');
+            fileUploadInput.value = '';
+          };
+          reader.readAsDataURL(file);
+        }
+      };
+    }
+
+    function getFileIcon(name) {
+      const ext = name.split('.').pop().toLowerCase();
+      const map = {
+        txt:'📄', html:'🌐', htm:'🌐', css:'🎨', js:'📜', json:'📋',
+        xml:'📋', csv:'📊', md:'📝', exe:'⚙️', dat:'💾', zip:'🗜️',
+        rar:'🗜️', pdf:'📕', png:'🖼️', jpg:'🖼️', jpeg:'🖼️', gif:'🖼️',
+        mp3:'🎵', wav:'🎵', mp4:'🎬', mov:'🎬', py:'🐍', sh:'💻',
+        bat:'💻', dll:'🔧', sys:'🔧', iso:'💿', dmg:'💿'
+      };
+      return map[ext] || '📦';
+    }
+
+    // Open the Text Editor window with file
+    function openTextEditor(filename, content){
+      const editorWin = document.getElementById('win-texteditor');
+      const editorText = document.getElementById('editor-text');
+      const editorFilename = document.getElementById('editor-filename');
+      editorFilename.value = filename;
+      editorText.value = content;
+      openWin('win-texteditor');
+    }
+
+    // Save from Text Editor changes back to Files storage
+    function saveEditorFile(){
+      const filename = document.getElementById('editor-filename').value.trim();
+      if(!filename){
+        alert('Filename cannot be empty');
+        return;
+      }
+      const nameLower = filename.toLowerCase();
+      if(!nameLower.endsWith('.txt') && !nameLower.endsWith('.html')){
+        alert('Filename must end with .txt or .html');
+        return;
+      }
+      const content = document.getElementById('editor-text').value;
+      saveFile(filename, content);
+      alert(`File saved as ${filename}`);
+    }
+
+    // Open HTML file in the HTML Viewer
+    function openHtmlViewer(filename, content) {
+      const frame = document.getElementById('htmlviewer-frame');
+      const titlebar = document.getElementById('htmlviewer-titlebar');
+      if(titlebar) titlebar.textContent = filename;
+      const blob = new Blob([content], {type: 'text/html'});
+      frame.src = URL.createObjectURL(blob);
+      openWin('win-htmlviewer');
+    }
+
+    // --- Draggable Windows ---
+    document.querySelectorAll('.window').forEach(win => {
+      const header = win.querySelector('.win-header');
+      if(!header) return;
+      let dragging = false, ox = 0, oy = 0;
+      header.addEventListener('mousedown', e => {
+        if(e.target.tagName === 'BUTTON') return;
+        if(win.classList.contains('fullscreen')) return;
+        dragging = true;
+        ox = e.clientX - win.offsetLeft;
+        oy = e.clientY - win.offsetTop;
+        bringToFront(win);
+        e.preventDefault();
+      });
+      document.addEventListener('mousemove', e => {
+        if(!dragging) return;
+        win.style.left = (e.clientX - ox) + 'px';
+        win.style.top  = (e.clientY - oy) + 'px';
+      });
+      document.addEventListener('mouseup', () => { dragging = false; });
+    });
+
+    // ===================== WINUXDOCS =====================
+    function docsExec(cmd, val) {
+      document.getElementById('docs-editor').focus();
+      document.execCommand(cmd, false, val || null);
+    }
+    function docsSave() {
+      const content = document.getElementById('docs-editor').innerHTML;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,sans-serif;max-width:700px;margin:60px auto;padding:0 20px;line-height:1.7;}</style></head><body>${content}</body></html>`;
+      saveFile('WinuxDoc_' + Date.now() + '.html', html, 'text');
+      alert('Saved to Files!');
+    }
+    function docsPrint() {
+      const w = window.open('','_blank');
+      w.document.write('<html><head><title>WinuxDocs</title></head><body>');
+      w.document.write(document.getElementById('docs-editor').innerHTML);
+      w.document.write('</body></html>');
+      w.document.close();
+      w.print();
+    }
+
+    // ===================== WINUXSHEETS =====================
+    const ROWS = 30, COLS = 10;
+    let sheetsData = {};      // {r_c: raw value}
+    let sheetsSelected = {r:1, c:1};
+    const COL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+    function sheetsInit() {
+      const table = document.getElementById('sheets-table');
+      if(!table || table.querySelector('th')) return; // already built
+      // Header row
+      const thead = table.createTHead();
+      const hrow = thead.insertRow();
+      // corner cell
+      const corner = document.createElement('th');
+      corner.className = 'row-header';
+      hrow.appendChild(corner);
+      for(let c=1; c<=COLS; c++) {
+        const th = document.createElement('th');
+        th.textContent = COL_LETTERS[c-1];
+        th.style.minWidth = '80px';
+        hrow.appendChild(th);
+      }
+      // Body
+      const tbody = table.createTBody();
+      for(let r=1; r<=ROWS; r++) {
+        const row = tbody.insertRow();
+        const rh = document.createElement('td');
+        rh.className = 'row-header';
+        rh.textContent = r;
+        row.appendChild(rh);
+        for(let c=1; c<=COLS; c++) {
+          const td = row.insertCell();
+          td.dataset.r = r; td.dataset.c = c;
+          td.tabIndex = 0;
+          td.onclick = () => sheetsSelect(r, c);
+          td.ondblclick = () => sheetsStartEdit(r, c, td);
+          td.onkeydown = e => sheetsCellKey(e, r, c, td);
+          row.appendChild(td);
+        }
+      }
+    }
+    function sheetsGetCell(r, c) {
+      const table = document.getElementById('sheets-table');
+      return table ? table.querySelector(`td[data-r="${r}"][data-c="${c}"]`) : null;
+    }
+    function sheetsSelect(r, c) {
+      // Deselect previous
+      const prev = sheetsGetCell(sheetsSelected.r, sheetsSelected.c);
+      if(prev) prev.classList.remove('selected');
+      sheetsSelected = {r, c};
+      const cell = sheetsGetCell(r, c);
+      if(cell) { cell.classList.add('selected'); cell.focus(); }
+      document.getElementById('sheets-cell-ref').textContent = COL_LETTERS[c-1] + r;
+      const val = sheetsData[r+'_'+c] || '';
+      document.getElementById('sheets-formula-bar').value = val;
+    }
+    function sheetsStartEdit(r, c, td) {
+      if(td.querySelector('input')) return;
+      const val = sheetsData[r+'_'+c] || '';
+      td.textContent = '';
+      const inp = document.createElement('input');
+      inp.value = val;
+      inp.style.cssText = 'width:100%;height:100%;border:none;background:transparent;font-size:12px;font-family:inherit;color:var(--text-color);padding:0 4px;outline:none;';
+      td.appendChild(inp);
+      inp.focus();
+      inp.onblur = () => sheetsCommit(r, c, inp.value, td);
+      inp.onkeydown = e => { if(e.key==='Enter'||e.key==='Tab'||e.key==='Escape') inp.blur(); };
+    }
+    function sheetsCommit(r, c, val, td) {
+      sheetsData[r+'_'+c] = val;
+      td.textContent = sheetsEval(val);
+      sheetsSelect(r, c);
+    }
+    function sheetsEval(val) {
+      if(!val) return '';
+      if(val.startsWith('=')) {
+        try {
+          let expr = val.slice(1)
+            .replace(/SUM\(([A-Z])(\d+):([A-Z])(\d+)\)/gi, (_,c1,r1,c2,r2) => {
+              let sum=0;
+              for(let rr=+r1;rr<=+r2;rr++) for(let cc=COL_LETTERS.indexOf(c1)+1;cc<=COL_LETTERS.indexOf(c2)+1;cc++) sum+=parseFloat(sheetsData[rr+'_'+cc]||0);
+              return sum;
+            })
+            .replace(/AVG\(([A-Z])(\d+):([A-Z])(\d+)\)/gi, (_,c1,r1,c2,r2) => {
+              let sum=0,cnt=0;
+              for(let rr=+r1;rr<=+r2;rr++) for(let cc=COL_LETTERS.indexOf(c1)+1;cc<=COL_LETTERS.indexOf(c2)+1;cc++){sum+=parseFloat(sheetsData[rr+'_'+cc]||0);cnt++;}
+              return cnt?sum/cnt:0;
+            })
+            .replace(/([A-Z])(\d+)/g, (_,col,row) => parseFloat(sheetsData[row+'_'+(COL_LETTERS.indexOf(col)+1)]||0));
+          return eval(expr);
+        } catch { return '#ERR'; }
+      }
+      return val;
+    }
+    function sheetsCellKey(e, r, c, td) {
+      if(e.key==='Enter'||e.key==='F2') { sheetsStartEdit(r,c,td); e.preventDefault(); }
+      else if(e.key==='ArrowRight') sheetsSelect(r,Math.min(c+1,COLS));
+      else if(e.key==='ArrowLeft') sheetsSelect(r,Math.max(c-1,1));
+      else if(e.key==='ArrowDown') sheetsSelect(Math.min(r+1,ROWS),c);
+      else if(e.key==='ArrowUp') sheetsSelect(Math.max(r-1,1),c);
+    }
+    function sheetsFormulaKey(e) {
+      if(e.key==='Enter') {
+        const val = document.getElementById('sheets-formula-bar').value;
+        const td = sheetsGetCell(sheetsSelected.r, sheetsSelected.c);
+        if(td) sheetsCommit(sheetsSelected.r, sheetsSelected.c, val, td);
+      }
+    }
+    function sheetsAddRow() {
+      const table = document.getElementById('sheets-table');
+      const tbody = table.tBodies[0];
+      const r = tbody.rows.length + 1;
+      const row = tbody.insertRow();
+      const rh = document.createElement('td');
+      rh.className = 'row-header'; rh.textContent = r;
+      row.appendChild(rh);
+      for(let c=1;c<=COLS;c++){
+        const td = row.insertCell();
+        td.dataset.r=r; td.dataset.c=c; td.tabIndex=0;
+        td.onclick=()=>sheetsSelect(r,c);
+        td.ondblclick=()=>sheetsStartEdit(r,c,td);
+        td.onkeydown=e=>sheetsCellKey(e,r,c,td);
+      }
+    }
+    function sheetsAddCol() { alert('Adding columns requires a full re-render — feature coming soon!'); }
+    function sheetsSave() {
+      let csv = '';
+      for(let r=1;r<=ROWS;r++){
+        const row=[];
+        for(let c=1;c<=COLS;c++) row.push('"'+(sheetsData[r+'_'+c]||'')+'"');
+        csv+=row.join(',')+'\n';
+      }
+      saveFile('WinuxSheet_'+Date.now()+'.csv', csv, 'text');
+      alert('Saved CSV to Files!');
+    }
+
+    // ===================== WINUXSLIDES =====================
+    let slides = [];
+    let slideCurrent = 0;
+
+    function slidesInit() {
+      if(slides.length === 0) {
+        slides = [{title:'New Presentation', body:'Click to add subtitle', bg:'#1a1a2e', textColor:'#ffffff', layout:'title'}];
+        slideCurrent = 0;
+        slidesRender();
+      }
+    }
+    function slidesRender() {
+      const panel = document.getElementById('slides-panel');
+      if(!panel) return;
+      panel.innerHTML = '';
+      slides.forEach((s,i) => {
+        const thumb = document.createElement('div');
+        thumb.className = 'slide-thumb' + (i===slideCurrent?' active':'');
+        thumb.style.background = s.bg;
+        thumb.style.color = s.textColor;
+        thumb.innerHTML = `<div style="font-size:9px;font-weight:700;overflow:hidden;max-height:28px;">${s.title||'Slide '+(i+1)}</div>`;
+        thumb.onclick = () => { slideCurrent=i; slidesRender(); slidesLoad(); };
+        panel.appendChild(thumb);
+      });
+      slidesLoad();
+    }
+    function slidesLoad() {
+      const s = slides[slideCurrent];
+      if(!s) return;
+      const canvas = document.getElementById('slides-canvas');
+      const titleEl = document.getElementById('slides-title-el');
+      const bodyEl = document.getElementById('slides-body-el');
+      if(!canvas||!titleEl||!bodyEl) return;
+      canvas.style.background = s.bg;
+      titleEl.style.color = s.textColor;
+      bodyEl.style.color = s.textColor;
+      titleEl.textContent = s.title;
+      bodyEl.textContent = s.body;
+      document.getElementById('slides-bg-color').value = s.bg.startsWith('#') ? s.bg : '#1a1a2e';
+      document.getElementById('slides-text-color').value = s.textColor.startsWith('#') ? s.textColor : '#ffffff';
+      // Save on edit
+      titleEl.oninput = () => { slides[slideCurrent].title = titleEl.textContent; slidesUpdateThumb(); };
+      bodyEl.oninput = () => { slides[slideCurrent].body = bodyEl.textContent; };
+    }
+    function slidesUpdateThumb() {
+      const panel = document.getElementById('slides-panel');
+      if(!panel) return;
+      const thumbs = panel.querySelectorAll('.slide-thumb');
+      const s = slides[slideCurrent];
+      if(thumbs[slideCurrent]) thumbs[slideCurrent].innerHTML = `<div style="font-size:9px;font-weight:700;overflow:hidden;max-height:28px;">${s.title||'Slide '+(slideCurrent+1)}</div>`;
+    }
+    function slidesNew() {
+      slides.push({title:'New Slide', body:'', bg:'#1a1a2e', textColor:'#ffffff', layout:'content'});
+      slideCurrent = slides.length-1;
+      slidesRender();
+    }
+    function slidesDup() {
+      const copy = JSON.parse(JSON.stringify(slides[slideCurrent]));
+      slides.splice(slideCurrent+1,0,copy);
+      slideCurrent++;
+      slidesRender();
+    }
+    function slidesDel() {
+      if(slides.length===1){alert('Cannot delete the last slide.');return;}
+      slides.splice(slideCurrent,1);
+      slideCurrent=Math.max(0,slideCurrent-1);
+      slidesRender();
+    }
+    function slidesSetBg(color) {
+      slides[slideCurrent].bg = color;
+      document.getElementById('slides-canvas').style.background = color;
+      slidesUpdateThumb();
+    }
+    function slidesSetTextColor(color) {
+      slides[slideCurrent].textColor = color;
+      document.getElementById('slides-title-el').style.color = color;
+      document.getElementById('slides-body-el').style.color = color;
+    }
+    function slidesSetLayout(val) { slides[slideCurrent].layout = val; }
+    function slidesPresent() {
+      const w = window.open('','_blank');
+      let html = `<html><head><style>body{margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;font-family:Arial,sans-serif;}
+      .slide{width:90vw;height:56.25vw;max-height:90vh;max-width:160vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:8%;border-radius:4px;}
+      .stitle{font-size:4vw;font-weight:700;text-align:center;}.sbody{font-size:2.2vw;text-align:center;opacity:.85;}
+      .nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:12px;}
+      button{padding:8px 20px;border-radius:8px;border:none;background:rgba(255,255,255,0.2);color:#fff;cursor:pointer;font-size:14px;}
+      </style></head><body>`;
+      html += `<div id="deck">`;
+      slides.forEach((s,i)=>{
+        html+=`<div class="slide" style="display:${i===0?'flex':'none'};background:${s.bg};" data-idx="${i}"><div class="stitle" style="color:${s.textColor}">${s.title||''}</div><div class="sbody" style="color:${s.textColor}">${s.body||''}</div></div>`;
+      });
+      html+=`</div><div class="nav"><button onclick="go(-1)">&#9664;</button><span id="pg" style="color:#fff;align-self:center;font-size:14px;">1/${slides.length}</span><button onclick="go(1)">&#9654;</button></div>`;
+      html+=`<script>let cur=0;function go(d){document.querySelectorAll('.slide')[cur].style.display='none';cur=Math.max(0,Math.min(cur+d,${slides.length-1}));document.querySelectorAll('.slide')[cur].style.display='flex';document.getElementById('pg').textContent=(cur+1)+'/${slides.length}';}document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowDown')go(1);if(e.key==='ArrowLeft'||e.key==='ArrowUp')go(-1);});<\/script></body></html>`;
+      w.document.write(html); w.document.close();
+    }
+
+    // ===================== END PRODUCTIVITY APPS =====================
+
+    // --- Animated Login Background ---
+    (function() {
+      const canvas = document.getElementById('login-bg-canvas');
+      if(!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let W, H, particles;
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      function makeParticles() {
+        particles = Array.from({length: 60}, () => ({
+          x: Math.random()*W, y: Math.random()*H,
+          r: Math.random()*2+0.5,
+          vx: (Math.random()-0.5)*0.4, vy: (Math.random()-0.5)*0.4,
+          alpha: Math.random()*0.5+0.1,
+          color: ['#6366f1','#8b5cf6','#ec4899','#3b82f6'][Math.floor(Math.random()*4)]
+        }));
+      }
+      function drawLines() {
+        for(let i=0;i<particles.length;i++) {
+          for(let j=i+1;j<particles.length;j++) {
+            const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+            const dist=Math.sqrt(dx*dx+dy*dy);
+            if(dist<140) {
+              ctx.beginPath();
+              ctx.strokeStyle=`rgba(99,102,241,${0.12*(1-dist/140)})`;
+              ctx.lineWidth=0.5;
+              ctx.moveTo(particles[i].x,particles[i].y);
+              ctx.lineTo(particles[j].x,particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+      function animate() {
+        if(!document.getElementById('login-screen') || document.getElementById('login-screen').style.display==='none') return;
+        ctx.clearRect(0,0,W,H);
+        particles.forEach(p => {
+          p.x+=p.vx; p.y+=p.vy;
+          if(p.x<0||p.x>W) p.vx*=-1;
+          if(p.y<0||p.y>H) p.vy*=-1;
+          ctx.beginPath();
+          ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+          ctx.fillStyle=p.color;
+          ctx.globalAlpha=p.alpha;
+          ctx.fill();
+          ctx.globalAlpha=1;
+        });
+        drawLines();
+        requestAnimationFrame(animate);
+      }
+      resize(); makeParticles(); animate();
+      window.addEventListener('resize', () => { resize(); makeParticles(); });
+    })();
+
+    // --- Dock Magnification ---
+    (function() {
+      const taskbar = document.getElementById('taskbar');
+      if(!taskbar) return;
+      const NORMAL = 38, MAX = 60, SPREAD = 2;
+      function getIcons() { return [...taskbar.querySelectorAll('.app-icon')]; }
+      taskbar.addEventListener('mousemove', e => {
+        const icons = getIcons();
+        icons.forEach((icon, i) => {
+          const rect = icon.getBoundingClientRect();
+          const cx = rect.left + rect.width/2;
+          const dist = Math.abs(e.clientX - cx);
+          const factor = Math.max(0, 1 - dist/(NORMAL*(SPREAD+1)));
+          const size = NORMAL + (MAX - NORMAL) * factor;
+          const scale = size/NORMAL;
+          icon.style.transform = `translateY(-${(scale-1)*14}px) scale(${scale})`;
+          icon.style.fontSize = (20 * Math.min(scale, 1.4)) + 'px';
+        });
+      });
+      taskbar.addEventListener('mouseleave', () => {
+        getIcons().forEach(icon => {
+          icon.style.transform = '';
+          icon.style.fontSize = '';
+        });
+      });
+    })();
+
+    // --- Window active glow on click ---
+    document.addEventListener('mousedown', e => {
+      const win = e.target.closest('.window');
+      document.querySelectorAll('.window').forEach(w => w.classList.remove('active-win'));
+      if(win) win.classList.add('active-win');
+    });
+
+  </script>
+</body>
+</html>
